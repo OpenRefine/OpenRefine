@@ -43,20 +43,14 @@ import com.google.refine.extension.database.SQLType;
 public class MariaDBConnectionManager {
 
     private static final Logger logger = LoggerFactory.getLogger("MariaDBConnectionManager");
+    private static final Object lock = new Object();
     private Connection connection;
-    private SQLType type;
+    private final SQLType type;
 
     private static MariaDBConnectionManager instance;
 
-    /**
-     * 
-     * @param type
-     * @param databaseConfiguration
-     * @throws SQLException
-     */
     private MariaDBConnectionManager() {
         type = SQLType.forName(MariaDBDatabaseService.DB_NAME);
-
     }
 
     /**
@@ -67,12 +61,16 @@ public class MariaDBConnectionManager {
      * @throws DatabaseServiceException
      */
     public static MariaDBConnectionManager getInstance() throws DatabaseServiceException {
-        if (instance == null) {
-            // logger.info("::Creating new MariaDB Connection Manager ::");
-            instance = new MariaDBConnectionManager();
-
+        MariaDBConnectionManager result = instance;
+        if (result == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    logger.debug("::Creating new MariaDBConnectionManager::");
+                    result = instance = new MariaDBConnectionManager();
+                }
+            }
         }
-        return instance;
+        return result;
     }
 
     /**
@@ -111,7 +109,7 @@ public class MariaDBConnectionManager {
     }
 
     /**
-     * Get a connection form the connection pool.
+     * Get a connection from the connection pool.
      *
      * @return connection from the pool
      */
@@ -124,23 +122,18 @@ public class MariaDBConnectionManager {
             if (connection != null && !forceNewConnection) {
                 // logger.debug("connection closed::{}", connection.isClosed());
                 if (!connection.isClosed()) {
-                    if (logger.isDebugEnabled()) {
-                        logger.debug("Returning existing connection::{}", connection);
-                    }
-
+                    logger.debug("Returning existing connection::{}", connection);
                     return connection;
                 }
             }
 
-            Class.forName(type.getClassPath());
+            Class.forName(type.getClassPath()); // Unneeded since Java 6
             DriverManager.setLoginTimeout(10);
             String dbURL = databaseConfiguration.toURI().toString();
             connection = DriverManager.getConnection(dbURL, databaseConfiguration.getDatabaseUser(),
                     databaseConfiguration.getDatabasePassword());
 
-            if (logger.isDebugEnabled()) {
-                logger.debug("*** Acquired New  connection for ::{} **** ", dbURL);
-            }
+            logger.debug("*** Acquired New  connection for ::{} **** ", dbURL);
 
             return connection;
 

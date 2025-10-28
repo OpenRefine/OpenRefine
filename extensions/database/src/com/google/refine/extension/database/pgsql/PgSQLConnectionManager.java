@@ -43,17 +43,12 @@ import com.google.refine.extension.database.SQLType;
 public class PgSQLConnectionManager {
 
     private static final Logger logger = LoggerFactory.getLogger("PgSQLConnectionManager");
+    private static final Object lock = new Object();
     private Connection connection;
-    private SQLType type;
+    private final SQLType type;
 
     private static PgSQLConnectionManager instance;
 
-    /**
-     * 
-     * @param type
-     * @param databaseConfiguration
-     * @throws SQLException
-     */
     private PgSQLConnectionManager() {
         type = SQLType.forName(PgSQLDatabaseService.DB_NAME);
 
@@ -67,15 +62,16 @@ public class PgSQLConnectionManager {
      * @throws DatabaseServiceException
      */
     public static PgSQLConnectionManager getInstance() throws DatabaseServiceException {
-        if (instance == null) {
-            if (logger.isDebugEnabled()) {
-                logger.debug("::Creating new PgSQL ConnectionManager ::");
+        PgSQLConnectionManager result = instance;
+        if (result == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    logger.debug("::Creating new PgSQLConnectionManager::");
+                    result = instance = new PgSQLConnectionManager();
+                }
             }
-
-            instance = new PgSQLConnectionManager();
-
         }
-        return instance;
+        return result;
     }
 
     /**
@@ -127,14 +123,12 @@ public class PgSQLConnectionManager {
             if (connection != null && !forceNewConnection) {
                 // logger.info("connection closed::{}", connection.isClosed());
                 if (!connection.isClosed()) {
-                    if (logger.isDebugEnabled()) {
-                        logger.debug("Returning existing connection::{}", connection);
-                    }
+                    logger.debug("Returning existing connection::{}", connection);
                     return connection;
                 }
             }
 
-            Class.forName(type.getClassPath());
+            Class.forName(type.getClassPath());  // Unneeded since Java 6
             DriverManager.setLoginTimeout(10);
             String dbURL = databaseConfiguration.toURI().toString();
             connection = DriverManager.getConnection(dbURL, databaseConfiguration.getDatabaseUser(),

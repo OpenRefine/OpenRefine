@@ -46,7 +46,8 @@ import com.google.refine.extension.database.SQLType;
 public class SQLiteConnectionManager {
 
     private static final Logger logger = LoggerFactory.getLogger("SQLiteConnectionManager");
-    private static SQLiteConnectionManager instance;
+    private static volatile SQLiteConnectionManager instance;
+    private static final Object lock = new Object();
     private final SQLType type;
 
     private SQLiteConnectionManager() {
@@ -59,13 +60,16 @@ public class SQLiteConnectionManager {
      * @return an instance of the manager
      */
     public static SQLiteConnectionManager getInstance() {
-        if (instance == null) {
-            if (logger.isDebugEnabled()) {
-                logger.debug("::Creating new SQLite ConnectionManager ::");
+        SQLiteConnectionManager result = instance;
+        if (result == null) {
+            synchronized (lock) {
+                if (instance == null) {
+                    logger.debug("::Creating new SQLite ConnectionManager ::");
+                    result = instance = new SQLiteConnectionManager();
+                }
             }
-            instance = new SQLiteConnectionManager();
         }
-        return instance;
+        return result;
     }
 
     public static String getDatabaseUrl(DatabaseConfiguration dbConfig) {
