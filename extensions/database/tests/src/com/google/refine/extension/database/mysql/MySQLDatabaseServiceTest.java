@@ -99,7 +99,7 @@ public class MySQLDatabaseServiceTest extends DBExtensionTests {
     }
 
     @Test
-    public void testGetColumns() throws DatabaseServiceException {
+    public void testGetColumnsList() throws DatabaseServiceException {
         List<DatabaseColumn> dbColumns;
         MySQLDatabaseService pgSqlService = (MySQLDatabaseService) DatabaseService
                 .get(MySQLDatabaseService.DB_NAME);

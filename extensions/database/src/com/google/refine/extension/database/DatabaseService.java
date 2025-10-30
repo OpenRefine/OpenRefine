@@ -30,6 +30,10 @@
 package com.google.refine.extension.database;
 
 import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -71,10 +75,10 @@ public abstract class DatabaseService {
             if (!databaseServiceMap.containsKey(name)) {
                 // throw new DatabaseServiceException(name + " cannot be registered. Database Type already exists");
                 databaseServiceMap.put(name, db);
-                logger.info(String.format("Registered %s Database", name));
+                logger.info("Registered {} Database", name);
             } else {
                 if (logger.isDebugEnabled()) {
-                    logger.debug(name + " Database Type already exists");
+                    logger.debug("{} Database Type already exists", name);
                 }
 
             }
@@ -115,6 +119,23 @@ public abstract class DatabaseService {
 
     public abstract DatabaseInfo connect(DatabaseConfiguration dbConfig) throws DatabaseServiceException;
 
+    public static DatabaseInfo getDatabaseInfo(Connection connection) throws SQLException {
+        if (connection != null) {
+            java.sql.DatabaseMetaData metadata = connection.getMetaData();
+            int dbMajorVersion = metadata.getDatabaseMajorVersion();
+            int dbMinorVersion = metadata.getDatabaseMinorVersion();
+            String dbProductVersion = metadata.getDatabaseProductVersion();
+            String dbProductName = metadata.getDatabaseProductName();
+            DatabaseInfo dbInfo = new DatabaseInfo();
+            dbInfo.setDatabaseMajorVersion(dbMajorVersion);
+            dbInfo.setDatabaseMinorVersion(dbMinorVersion);
+            dbInfo.setDatabaseProductVersion(dbProductVersion);
+            dbInfo.setDatabaseProductName(dbProductName);
+            return dbInfo;
+        }
+        return null;
+    }
+
     public abstract DatabaseInfo executeQuery(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException;
 
     public abstract DatabaseInfo testQuery(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException;
@@ -133,11 +154,11 @@ public abstract class DatabaseService {
         sb.append(") data");
 
         if (limit != null) {
-            sb.append(" LIMIT" + " " + limit);
+            sb.append(" LIMIT ").append(limit);
         }
 
         if (offset != null) {
-            sb.append(" OFFSET" + " " + offset);
+            sb.append(" OFFSET ").append(offset);
         }
         sb.append(";");
         String parsedQueryOut = sb.toString();
@@ -188,8 +209,42 @@ public abstract class DatabaseService {
         return null;
     }
 
-    public abstract List<DatabaseColumn> getColumns(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException;
+    public ArrayList<DatabaseColumn> getColumns(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException {
+        return new ArrayList<>(getColumnsList(dbConfig, query));
+    }
+
+    abstract public List<DatabaseColumn> getColumnsList(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException;
+
+    protected List<DatabaseColumn> getColumnsList(ResultSet queryResult) throws SQLException {
+        ResultSetMetaData metadata = queryResult.getMetaData();
+        int columnCount = metadata.getColumnCount();
+        List<DatabaseColumn> columns = new ArrayList<>(columnCount);
+        for (int i = 1; i <= columnCount; i++) {
+            DatabaseColumn dc = new DatabaseColumn(metadata.getColumnName(i), metadata.getColumnLabel(i),
+                    DatabaseUtils.getDbColumnType(metadata.getColumnType(i)),
+                    metadata.getColumnDisplaySize(i));
+            columns.add(dc);
+        }
+        return columns;
+    }
 
     public abstract List<DatabaseRow> getRows(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException;
+
+    protected List<DatabaseRow> getRows(ResultSet queryResult) throws SQLException {
+        int columnCount = queryResult.getMetaData().getColumnCount();
+        int index = 0;
+        List<DatabaseRow> rows = new ArrayList<>();
+        while (queryResult.next()) {
+            DatabaseRow row = new DatabaseRow();
+            row.setIndex(index++);
+            List<String> values = new ArrayList<>(columnCount);
+            for (int i = 1; i <= columnCount; i++) {
+                values.add(queryResult.getString(i));
+            }
+            row.setValues(values);
+            rows.add(row);
+        }
+        return rows;
+    }
 
 }
