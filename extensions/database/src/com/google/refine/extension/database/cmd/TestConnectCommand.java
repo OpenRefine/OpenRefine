@@ -30,13 +30,12 @@
 package com.google.refine.extension.database.cmd;
 
 import java.io.IOException;
-import java.io.Writer;
+import java.util.Map;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import com.fasterxml.jackson.core.JsonGenerator;
 import org.apache.hc.core5.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,7 +43,6 @@ import org.slf4j.LoggerFactory;
 import com.google.refine.extension.database.DatabaseConfiguration;
 import com.google.refine.extension.database.DatabaseService;
 import com.google.refine.extension.database.DatabaseServiceException;
-import com.google.refine.util.ParsingUtilities;
 
 public class TestConnectCommand extends DatabaseCommand {
 
@@ -63,35 +61,20 @@ public class TestConnectCommand extends DatabaseCommand {
 
         // ProjectManager.singleton.setBusy(true);
         try {
-
-            response.setCharacterEncoding("UTF-8");
-            response.setHeader("Content-Type", "application/json");
-
-            Writer w = response.getWriter();
-            JsonGenerator writer = ParsingUtilities.mapper.getFactory().createGenerator(w);
-
             try {
 
                 boolean connectionTestResult = DatabaseService.get(databaseConfiguration.getDatabaseType())
                         .testConnection(databaseConfiguration);
 
                 response.setStatus(HttpStatus.SC_OK);
-                writer.writeStartObject();
-
-                writer.writeBooleanField("connectionResult", connectionTestResult);
-                writer.writeStringField("code", "ok");
-                writer.writeEndObject();
-
+                respondJSON(response, Map.of("connectionResult", connectionTestResult,
+                        "code", "ok"));
             } catch (DatabaseServiceException e) {
-                logger.error("TestConnectCommand::Post::DatabaseServiceException::{}", e);
+                logger.error("TestConnectCommand::Post::DatabaseServiceException::", e);
                 sendError(HttpStatus.SC_UNAUTHORIZED, response, e);
-            } finally {
-                writer.flush();
-                writer.close();
-                w.close();
             }
         } catch (Exception e) {
-            logger.error("TestConnectCommand::Post::Exception::{}", e);
+            logger.error("TestConnectCommand::Post::Exception::", e);
             throw new ServletException(e);
         } finally {
             // ProjectManager.singleton.setBusy(false);

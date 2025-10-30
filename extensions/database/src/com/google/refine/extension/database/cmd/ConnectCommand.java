@@ -30,14 +30,12 @@
 package com.google.refine.extension.database.cmd;
 
 import java.io.IOException;
-import java.io.Writer;
+import java.util.Map;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.hc.core5.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,7 +44,6 @@ import com.google.refine.extension.database.DatabaseConfiguration;
 import com.google.refine.extension.database.DatabaseService;
 import com.google.refine.extension.database.DatabaseServiceException;
 import com.google.refine.extension.database.model.DatabaseInfo;
-import com.google.refine.util.ParsingUtilities;
 
 public class ConnectCommand extends DatabaseCommand {
 
@@ -64,36 +61,20 @@ public class ConnectCommand extends DatabaseCommand {
         logger.debug("ConnectCommand::Post::{}", databaseConfiguration);
         // ProjectManager.singleton.setBusy(true);
         try {
-
-            response.setCharacterEncoding("UTF-8");
-            response.setHeader("Content-Type", "application/json");
-            Writer w = response.getWriter();
-            JsonGenerator writer = ParsingUtilities.mapper.getFactory().createGenerator(w);
-            ObjectMapper mapperObj = new ObjectMapper();
-
             try {
                 DatabaseInfo databaseInfo = DatabaseService.get(databaseConfiguration.getDatabaseType())
                         .connect(databaseConfiguration);
-                String databaseInfoString = mapperObj.writeValueAsString(databaseInfo);
                 response.setStatus(HttpStatus.SC_OK);
-                writer.writeStartObject();
-                writer.writeStringField("code", "ok");
-                writer.writeStringField("databaseInfo", databaseInfoString);
-                writer.writeEndObject();
-
+                respondJSON(response, Map.of("code", "ok", "databaseInfo", databaseInfo));
             } catch (DatabaseServiceException e) {
-                logger.error("ConnectCommand::Post::DatabaseServiceException::{}", e);
+                logger.error("ConnectCommand::Post::DatabaseServiceException::", e);
                 sendError(HttpStatus.SC_UNAUTHORIZED, response, e);
             } catch (Exception e) {
-                logger.error("ConnectCommand::Post::Exception::{}", e);
+                logger.error("ConnectCommand::Post::Exception::", e);
                 sendError(HttpStatus.SC_UNAUTHORIZED, response, e);
-            } finally {
-                writer.flush();
-                writer.close();
-                w.close();
             }
         } catch (Exception e) {
-            logger.error("ConnectCommand::Post::Exception::{}", e);
+            logger.error("ConnectCommand::Post::Exception::", e);
             throw new ServletException(e);
         }
 //        finally {

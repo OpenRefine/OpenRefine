@@ -105,11 +105,11 @@ public class DatabaseUtils {
             return savedConnectionContainer.getSavedConnections();
 
         } catch (JsonParseException e) {
-            logger.error("JsonParseException: {}", e);
+            logger.error("JsonParseException: ", e);
         } catch (JsonMappingException e) {
-            logger.error("JsonMappingException: {}", e);
+            logger.error("JsonMappingException: ", e);
         } catch (IOException e) {
-            logger.error("IOException: {}", e);
+            logger.error("IOException: ", e);
         }
         return null;
     }
@@ -176,14 +176,11 @@ public class DatabaseUtils {
             mapper.writerWithDefaultPrettyPrinter().writeValue(new File(savedConnectionFile), savedConnectionContainer);
 
         } catch (JsonGenerationException e1) {
-            logger.error("JsonGenerationException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonGenerationException: ", e1);
         } catch (JsonMappingException e1) {
-            logger.error("JsonMappingException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonMappingException: ", e1);
         } catch (IOException e1) {
-            logger.error("IOException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("IOException: ", e1);
         }
     }
 
@@ -215,14 +212,11 @@ public class DatabaseUtils {
             mapper.writerWithDefaultPrettyPrinter().writeValue(new File(savedConnectionFile), savedConnectionContainer);
 
         } catch (JsonGenerationException e1) {
-            logger.error("JsonGenerationException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonGenerationException: ", e1);
         } catch (JsonMappingException e1) {
-            logger.error("JsonMappingException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonMappingException: ", e1);
         } catch (IOException e1) {
-            logger.error("IOException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("IOException: ", e1);
         }
 
     }
@@ -263,14 +257,11 @@ public class DatabaseUtils {
             mapper.writerWithDefaultPrettyPrinter().writeValue(new File(savedConnectionFile), savedConnectionContainer);
 
         } catch (JsonGenerationException e1) {
-            logger.error("JsonGenerationException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonGenerationException: ", e1);
         } catch (JsonMappingException e1) {
-            logger.error("JsonMappingException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonMappingException: ", e1);
         } catch (IOException e1) {
-            logger.error("IOException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("IOException: ", e1);
         }
     }
 
@@ -307,14 +298,11 @@ public class DatabaseUtils {
             mapper.writerWithDefaultPrettyPrinter().writeValue(new File(savedConnectionFile), savedConnectionContainer);
 
         } catch (JsonGenerationException e1) {
-            logger.error("JsonGenerationException: {}", e1);
-            e1.printStackTrace();
+            logger.error("JsonGenerationException: ", e1);
         } catch (JsonMappingException e1) {
-            logger.error("JsonMappingException: {}", e1);
-            e1.printStackTrace();
+            logger.error("JsonMappingException: ", e1);
         } catch (IOException e1) {
-            logger.error("IOException: {}", e1);
-            e1.printStackTrace();
+            logger.error("IOException: ", e1);
         }
     }
 

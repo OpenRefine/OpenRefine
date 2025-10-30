@@ -303,8 +303,7 @@ public class DatabaseImportController extends DefaultImportingController impleme
                                 optionObj,
                                 exceptions);
                     } catch (DatabaseServiceException e) {
-                        logger.error("DatabaseImportController::doCreateProject:::run{}", e);
-                        // throw new RuntimeException("DatabaseServiceException::", e);
+                        logger.error("DatabaseImportController::doCreateProject:::run", e);
                     }
 
                     if (!job.canceled) {
@@ -393,7 +392,7 @@ public class DatabaseImportController extends DefaultImportingController impleme
         try {
             jdbcConfig.setDatabasePort(Integer.parseInt(request.getParameter("databasePort")));
         } catch (NumberFormatException nfE) {
-            logger.error("getQueryInfo :: invalid database port ::{}", nfE);
+            logger.error("getQueryInfo :: invalid database port ::", nfE);
         }
         jdbcConfig.setDatabaseUser(request.getParameter("databaseUser"));
         jdbcConfig.setDatabasePassword(request.getParameter("databasePassword"));

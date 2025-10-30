@@ -30,14 +30,12 @@
 package com.google.refine.extension.database.cmd;
 
 import java.io.IOException;
-import java.io.Writer;
+import java.util.Map;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.hc.core5.http.HttpStatus;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -46,7 +44,6 @@ import com.google.refine.extension.database.DatabaseConfiguration;
 import com.google.refine.extension.database.DatabaseService;
 import com.google.refine.extension.database.DatabaseServiceException;
 import com.google.refine.extension.database.model.DatabaseInfo;
-import com.google.refine.util.ParsingUtilities;
 
 public class TestQueryCommand extends DatabaseCommand {
 
@@ -68,39 +65,21 @@ public class TestQueryCommand extends DatabaseCommand {
         // ProjectManager.singleton.setBusy(true);
         try {
 
-            response.setCharacterEncoding("UTF-8");
-            response.setHeader("Content-Type", "application/json");
-            Writer w = response.getWriter();
-            JsonGenerator writer = ParsingUtilities.mapper.getFactory().createGenerator(w);
-
             try {
                 DatabaseInfo databaseInfo = DatabaseService.get(dbConfig.getDatabaseType())
                         .testQuery(dbConfig, query);
-                ObjectMapper mapperObj = new ObjectMapper();
-
                 response.setStatus(HttpStatus.SC_OK);
-                String jsonStr = mapperObj.writeValueAsString(databaseInfo);
-                logger.debug("TestQueryCommand::Post::Result::{} ", jsonStr);
-
-                writer.writeStartObject();
-                writer.writeStringField("code", "ok");
-                writer.writeStringField("QueryResult", jsonStr);
-                writer.writeEndObject();
-
+                respondJSON(response, Map.of("code", "ok", "QueryResult", databaseInfo));
             } catch (DatabaseServiceException e) {
-                logger.error("TestQueryCommand::Post::DatabaseServiceException::{}", e);
+                logger.error("TestQueryCommand::Post::DatabaseServiceException::", e);
                 sendError(HttpStatus.SC_BAD_REQUEST, response, e);
 
             } catch (Exception e) {
-                logger.error("TestQueryCommand::Post::Exception::{}", e);
+                logger.error("TestQueryCommand::Post::Exception::", e);
                 sendError(HttpStatus.SC_BAD_REQUEST, response, e);
-            } finally {
-                writer.flush();
-                writer.close();
-                w.close();
             }
         } catch (Exception e) {
-            logger.error("TestQueryCommand::Post::Exception::{}", e);
+            logger.error("TestQueryCommand::Post::Exception::", e);
             throw new ServletException(e);
         }
 //        finally {
