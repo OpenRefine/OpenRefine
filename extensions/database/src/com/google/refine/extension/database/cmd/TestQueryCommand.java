@@ -63,9 +63,7 @@ public class TestQueryCommand extends DatabaseCommand {
         DatabaseConfiguration dbConfig = getJdbcConfiguration(request);
         String query = request.getParameter("query");
 
-        if (logger.isDebugEnabled()) {
-            logger.debug("TestQueryCommand::Post::DatabaseConfiguration::{}::Query::{} ", dbConfig, query);
-        }
+        logger.debug("TestQueryCommand::Post::DatabaseConfiguration::{}::Query::{} ", dbConfig, query);
 
         // ProjectManager.singleton.setBusy(true);
         try {
@@ -82,9 +80,7 @@ public class TestQueryCommand extends DatabaseCommand {
 
                 response.setStatus(HttpStatus.SC_OK);
                 String jsonStr = mapperObj.writeValueAsString(databaseInfo);
-                if (logger.isDebugEnabled()) {
-                    logger.debug("TestQueryCommand::Post::Result::{} ", jsonStr);
-                }
+                logger.debug("TestQueryCommand::Post::Result::{} ", jsonStr);
 
                 writer.writeStartObject();
                 writer.writeStringField("code", "ok");

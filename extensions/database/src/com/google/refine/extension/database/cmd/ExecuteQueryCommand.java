@@ -67,9 +67,7 @@ public class ExecuteQueryCommand extends DatabaseCommand {
 
         DatabaseConfiguration databaseConfiguration = getJdbcConfiguration(request);
         String query = request.getParameter("queryString");
-        if (logger.isDebugEnabled()) {
-            logger.debug("QueryCommand::Post::DatabaseConfiguration::{}::Query::{} ", databaseConfiguration, query);
-        }
+        logger.debug("QueryCommand::Post::DatabaseConfiguration::{}::Query::{} ", databaseConfiguration, query);
 
         // ProjectManager.singleton.setBusy(true);
         try {
@@ -87,9 +85,7 @@ public class ExecuteQueryCommand extends DatabaseCommand {
                 response.setStatus(HttpStatus.SC_OK);
                 String jsonStr = mapperObj.writeValueAsString(databaseInfo);
 
-                if (logger.isDebugEnabled()) {
-                    logger.debug("QueryCommand::Post::Result::{} ", jsonStr);
-                }
+                logger.debug("QueryCommand::Post::Result::{} ", jsonStr);
 
                 writer.writeStartObject();
                 writer.writeStringField("code", "ok");

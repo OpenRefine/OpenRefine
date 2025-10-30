@@ -70,9 +70,7 @@ public abstract class DatabaseCommand extends Command {
         jdbcConfig.setDatabaseName(request.getParameter("initialDatabase"));
         jdbcConfig.setDatabaseSchema(request.getParameter("initialSchema"));
 
-        if (logger.isDebugEnabled()) {
-            logger.debug("JDBC Configuration: {}", jdbcConfig);
-        }
+        logger.debug("JDBC Configuration: {}", jdbcConfig);
         return jdbcConfig;
     }
 

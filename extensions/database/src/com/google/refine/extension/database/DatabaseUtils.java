@@ -192,9 +192,7 @@ public class DatabaseUtils {
      */
     @Deprecated(since = "3.10")
     public static void deleteAllSavedConnections() {
-        if (logger.isDebugEnabled()) {
-            logger.debug("delete All Saved Connections called...");
-        }
+        logger.debug("delete All Saved Connections called...");
 
         try {
 
@@ -235,9 +233,7 @@ public class DatabaseUtils {
      * @param connectionName
      */
     public static void deleteSavedConnections(String connectionName) {
-        if (logger.isDebugEnabled()) {
-            logger.debug("deleteSavedConnections called with: {}", connectionName);
-        }
+        logger.debug("deleteSavedConnections called with: {}", connectionName);
 
         try {
 
@@ -284,9 +280,7 @@ public class DatabaseUtils {
      * @param jdbcConfig
      */
     public static void editSavedConnections(DatabaseConfiguration jdbcConfig) {
-        if (logger.isDebugEnabled()) {
-            logger.debug("Edit SavedConnections called with: {}", jdbcConfig);
-        }
+        logger.debug("Edit SavedConnections called with: {}", jdbcConfig);
 
         try {
             ObjectMapper mapper = new ObjectMapper();

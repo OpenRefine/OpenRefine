@@ -57,9 +57,7 @@ public class MySQLDatabaseService extends DatabaseService {
     static {
         SQLType.registerSQLDriver(DB_NAME, DB_DRIVER, false);
         instance = new MySQLDatabaseService();
-        if (logger.isDebugEnabled()) {
-            logger.debug("MySQLDatabaseService Instance: {}", instance);
-        }
+        logger.debug("MySQLDatabaseService Instance: {}", instance);
     }
 
     private MySQLDatabaseService() {

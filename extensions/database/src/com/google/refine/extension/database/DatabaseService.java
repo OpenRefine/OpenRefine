@@ -77,10 +77,7 @@ public abstract class DatabaseService {
                 databaseServiceMap.put(name, db);
                 logger.info("Registered {} Database", name);
             } else {
-                if (logger.isDebugEnabled()) {
-                    logger.debug("{} Database Type already exists", name);
-                }
-
+                logger.debug("{} Database Type already exists", name);
             }
 
         }
@@ -141,9 +138,7 @@ public abstract class DatabaseService {
     public abstract DatabaseInfo testQuery(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException;
 
     public String buildLimitQuery(Integer limit, Integer offset, String query) {
-        if (logger.isDebugEnabled()) {
-            logger.info("<<< original input query::{} >>>", query);
-        }
+        logger.info("<<< original input query::{} >>>", query);
 
         final int len = query.length();
         String parsedQuery = len > 0 && query.endsWith(";") ? query.substring(0, len - 1) : query;
@@ -163,17 +158,13 @@ public abstract class DatabaseService {
         sb.append(";");
         String parsedQueryOut = sb.toString();
 
-        if (logger.isDebugEnabled()) {
-            logger.info("<<<Final input query::{} >>>", parsedQueryOut);
-        }
+        logger.info("<<<Final input query::{} >>>", parsedQueryOut);
 
         return parsedQueryOut;
     }
 
     String buildCountQuery(String query) {
-        if (logger.isDebugEnabled()) {
-            logger.info("<<< original input query::{} >>>", query);
-        }
+        logger.info("<<< original input query::{} >>>", query);
 
         String trimmedQuery = query.trim();
         final int len = trimmedQuery.length();
@@ -181,9 +172,7 @@ public abstract class DatabaseService {
 
         String parsedQueryOut = String.format("SELECT COUNT(*) FROM (%s) AS TOTAL;", parsedQuery.trim());
 
-        if (logger.isDebugEnabled()) {
-            logger.info("<<<Final input query::{} >>>", parsedQueryOut);
-        }
+        logger.info("<<<Final input query::{} >>>", parsedQueryOut);
 
         return parsedQueryOut;
     }

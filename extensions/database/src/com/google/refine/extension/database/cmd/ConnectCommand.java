@@ -61,9 +61,7 @@ public class ConnectCommand extends DatabaseCommand {
         }
 
         DatabaseConfiguration databaseConfiguration = getJdbcConfiguration(request);
-        if (logger.isDebugEnabled()) {
-            logger.debug("ConnectCommand::Post::{}", databaseConfiguration);
-        }
+        logger.debug("ConnectCommand::Post::{}", databaseConfiguration);
         // ProjectManager.singleton.setBusy(true);
         try {
 

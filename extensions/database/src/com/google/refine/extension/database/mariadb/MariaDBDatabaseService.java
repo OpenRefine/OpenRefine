@@ -56,9 +56,7 @@ public class MariaDBDatabaseService extends DatabaseService {
     static {
         SQLType.registerSQLDriver(DB_NAME, DB_DRIVER);
         instance = new MariaDBDatabaseService();
-        if (logger.isDebugEnabled()) {
-            logger.debug("MariaDBDatabaseService Instance: {}", instance);
-        }
+        logger.debug("MariaDBDatabaseService Instance: {}", instance);
     }
 
     private MariaDBDatabaseService() {

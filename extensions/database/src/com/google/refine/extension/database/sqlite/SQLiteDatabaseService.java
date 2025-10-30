@@ -56,9 +56,7 @@ public class SQLiteDatabaseService extends DatabaseService {
     static {
         SQLType.registerSQLDriver(DB_NAME, DB_DRIVER, false);
         instance = new SQLiteDatabaseService();
-        if (logger.isDebugEnabled()) {
-            logger.debug("SQLiteDatabaseService Instance: {}", instance);
-        }
+        logger.debug("SQLiteDatabaseService Instance: {}", instance);
     }
 
     // Instance creation disabled for singleton

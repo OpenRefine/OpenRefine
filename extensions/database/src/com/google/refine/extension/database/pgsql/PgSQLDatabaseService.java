@@ -56,9 +56,7 @@ public class PgSQLDatabaseService extends DatabaseService {
     static {
         SQLType.registerSQLDriver(DB_NAME, DB_DRIVER);
         instance = new PgSQLDatabaseService();
-        if (logger.isDebugEnabled()) {
-            logger.debug("PgSQLDatabaseService Instance: {}", instance);
-        }
+        logger.debug("PgSQLDatabaseService Instance: {}", instance);
     }
 
     private PgSQLDatabaseService() {

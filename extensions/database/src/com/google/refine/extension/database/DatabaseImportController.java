@@ -74,9 +74,7 @@ public class DatabaseImportController extends DefaultImportingController impleme
 
         String subCommand = parameters.get("subCommand");
 
-        if (logger.isDebugEnabled()) {
-            logger.info("doPost::subCommand::{}", subCommand);
-        }
+        logger.info("doPost::subCommand::{}", subCommand);
 
         if ("initialize-parser-ui".equals(subCommand)) {
             doInitializeParserUI(request, response, parameters);
@@ -119,9 +117,7 @@ public class DatabaseImportController extends DefaultImportingController impleme
     private void doInitializeParserUI(HttpServletRequest request, HttpServletResponse response,
             Map<String, String> parameters)
             throws ServletException, IOException {
-        if (logger.isDebugEnabled()) {
-            logger.debug("::doInitializeParserUI::");
-        }
+        logger.debug("::doInitializeParserUI::");
 
         ObjectNode result = ParsingUtilities.mapper.createObjectNode();
         ObjectNode options = ParsingUtilities.mapper.createObjectNode();
@@ -131,9 +127,7 @@ public class DatabaseImportController extends DefaultImportingController impleme
         JSONUtilities.safePut(options, "skipDataLines", 0);
         JSONUtilities.safePut(options, "storeBlankRows", true);
         JSONUtilities.safePut(options, "storeBlankCellsAsNulls", true);
-        if (logger.isDebugEnabled()) {
-            logger.debug("doInitializeParserUI:::{}", result.toString());
-        }
+        logger.debug("doInitializeParserUI:::{}", result);
 
         respondJSON(response, result);
     }
@@ -407,16 +401,12 @@ public class DatabaseImportController extends DefaultImportingController impleme
         jdbcConfig.setDatabaseSchema(request.getParameter("initialSchema"));
 
         String query = request.getParameter("query");
-        if (logger.isDebugEnabled()) {
-            logger.debug("jdbcConfig::{}, query::{}", jdbcConfig, query);
-        }
+        logger.debug("jdbcConfig::{}, query::{}", jdbcConfig, query);
         if (jdbcConfig.getDatabaseHost() == null || jdbcConfig.getDatabaseName() == null
                 || jdbcConfig.getDatabasePassword() == null || jdbcConfig.getDatabaseType() == null
                 || jdbcConfig.getDatabaseUser() == null || query == null
                 || (jdbcConfig.getDatabasePort() == 0 && !"SQLite".equalsIgnoreCase(jdbcConfig.getDatabaseType()))) {
-            if (logger.isDebugEnabled()) {
-                logger.debug("Missing Database Configuration::{}", jdbcConfig);
-            }
+            logger.debug("Missing Database Configuration::{}", jdbcConfig);
             return null;
         }
 
