@@ -40,6 +40,7 @@ import com.google.refine.extension.database.DatabaseConfiguration;
 import com.google.refine.extension.database.DatabaseServiceException;
 import com.google.refine.extension.database.SQLType;
 
+// TODO: This, MySQLConnection, & MariaDB managers are identical except for the class names
 public class PgSQLConnectionManager {
 
     private static final Logger logger = LoggerFactory.getLogger("PgSQLConnectionManager");
@@ -51,15 +52,12 @@ public class PgSQLConnectionManager {
 
     private PgSQLConnectionManager() {
         type = SQLType.forName(PgSQLDatabaseService.DB_NAME);
-
     }
 
     /**
      * Create a new instance of this connection manager.
      *
      * @return an instance of the manager
-     *
-     * @throws DatabaseServiceException
      */
     public static PgSQLConnectionManager getInstance() throws DatabaseServiceException {
         PgSQLConnectionManager result = instance;
@@ -101,16 +99,14 @@ public class PgSQLConnectionManager {
             }
 
             return connResult;
-
         } catch (SQLException e) {
             logger.error("Test connection Failed!", e);
             throw new DatabaseServiceException(e);
         }
-
     }
 
     /**
-     * Get a connection form the connection pool.
+     * Get a connection from the connection pool.
      *
      * @return connection from the pool
      */
@@ -118,17 +114,14 @@ public class PgSQLConnectionManager {
             throws DatabaseServiceException {
         try {
 
-            // logger.info("connection::{}, forceNewConnection: {}", connection, forceNewConnection);
-
             if (connection != null && !forceNewConnection) {
-                // logger.info("connection closed::{}", connection.isClosed());
                 if (!connection.isClosed()) {
                     logger.debug("Returning existing connection::{}", connection);
                     return connection;
                 }
             }
 
-            Class.forName(type.getClassPath());  // Unneeded since Java 6
+            Class.forName(type.getClassPath()); // Unneeded since Java 6
             DriverManager.setLoginTimeout(10);
             String dbURL = databaseConfiguration.toURI().toString();
             connection = DriverManager.getConnection(dbURL, databaseConfiguration.getDatabaseUser(),
@@ -137,7 +130,6 @@ public class PgSQLConnectionManager {
             logger.debug("*** Acquired New  connection for ::{} **** ", dbURL);
 
             return connection;
-
         } catch (ClassNotFoundException e) {
             logger.error("Jdbc Driver not found", e);
             throw new DatabaseServiceException(e.getMessage());
@@ -148,7 +140,6 @@ public class PgSQLConnectionManager {
     }
 
     public void shutdown() {
-
         if (connection != null) {
             try {
                 connection.close();
@@ -156,7 +147,5 @@ public class PgSQLConnectionManager {
                 logger.warn("Non-Managed connection could not be closed. Whoops!", e);
             }
         }
-
     }
-
 }

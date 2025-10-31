@@ -68,16 +68,6 @@ public class SQLiteDatabaseService extends DatabaseService {
     }
 
     @Override
-    protected String getDatabaseUrl(DatabaseConfiguration dbConfig) {
-        return SQLiteConnectionManager.getDatabaseUrl(dbConfig);
-    }
-
-    @Override
-    public Connection getConnection(DatabaseConfiguration dbConfig) throws DatabaseServiceException {
-        return SQLiteConnectionManager.getInstance().getConnection(dbConfig);
-    }
-
-    @Override
     public boolean testConnection(DatabaseConfiguration dbConfig) throws DatabaseServiceException {
         return SQLiteConnectionManager.getInstance().testConnection(dbConfig);
     }
@@ -85,6 +75,19 @@ public class SQLiteDatabaseService extends DatabaseService {
     @Override
     public DatabaseInfo connect(DatabaseConfiguration dbConfig) throws DatabaseServiceException {
         return getMetadata(dbConfig);
+    }
+
+    @Override
+    public DatabaseInfo executeQuery(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException {
+        try (Connection connection = SQLiteConnectionManager.getInstance().getConnection(dbConfig);
+                Statement statement = connection.createStatement();
+                ResultSet queryResult = statement.executeQuery(query)) {
+            List<DatabaseColumn> columns = getColumnsList(queryResult);
+            List<DatabaseRow> rows = getRows(queryResult);
+            return new DatabaseInfo(columns, rows);
+        } catch (SQLException e) {
+            throw new DatabaseServiceException(e);
+        }
     }
 
     /**
@@ -97,31 +100,6 @@ public class SQLiteDatabaseService extends DatabaseService {
     private DatabaseInfo getMetadata(DatabaseConfiguration connectionInfo) throws DatabaseServiceException {
         try (Connection connection = SQLiteConnectionManager.getInstance().getConnection(connectionInfo)) {
             return getDatabaseInfo(connection);
-        } catch (SQLException e) {
-            throw new DatabaseServiceException(e);
-        }
-    }
-
-    @Override
-    public DatabaseInfo executeQuery(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException {
-        try (Connection connection = SQLiteConnectionManager.getInstance().getConnection(dbConfig);
-                Statement statement = connection.createStatement();
-                ResultSet queryResult = statement.executeQuery(query)) {
-
-            List<DatabaseColumn> columns = getColumnsList(queryResult);
-            List<DatabaseRow> rows = getRows(queryResult);
-            return new DatabaseInfo(columns, rows);
-        } catch (SQLException e) {
-            throw new DatabaseServiceException(e);
-        }
-    }
-
-    @Override
-    public DatabaseInfo testQuery(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException {
-        try (Connection connection = SQLiteConnectionManager.getInstance().getConnection(dbConfig);
-                Statement statement = connection.createStatement();
-                ResultSet ignored = statement.executeQuery(query)) {
-            return new DatabaseInfo();
         } catch (SQLException e) {
             throw new DatabaseServiceException(e);
         }
@@ -145,6 +123,27 @@ public class SQLiteDatabaseService extends DatabaseService {
                 Statement statement = connection.createStatement();
                 ResultSet queryResult = statement.executeQuery(query)) {
             return getRows(queryResult);
+        } catch (SQLException e) {
+            throw new DatabaseServiceException(e);
+        }
+    }
+
+    @Override
+    protected String getDatabaseUrl(DatabaseConfiguration dbConfig) {
+        return SQLiteConnectionManager.getDatabaseUrl(dbConfig);
+    }
+
+    @Override
+    public Connection getConnection(DatabaseConfiguration dbConfig) throws DatabaseServiceException {
+        return SQLiteConnectionManager.getInstance().getConnection(dbConfig);
+    }
+
+    @Override
+    public DatabaseInfo testQuery(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException {
+        try (Connection connection = SQLiteConnectionManager.getInstance().getConnection(dbConfig);
+                Statement statement = connection.createStatement();
+                ResultSet ignored = statement.executeQuery(query)) {
+            return new DatabaseInfo();
         } catch (SQLException e) {
             throw new DatabaseServiceException(e);
         }

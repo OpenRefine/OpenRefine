@@ -51,15 +51,12 @@ public class MySQLConnectionManager {
 
     private MySQLConnectionManager() {
         type = SQLType.forName(MySQLDatabaseService.DB_NAME);
-
     }
 
     /**
      * Create a new instance of this connection manager.
      *
      * @return an instance of the manager
-     *
-     * @throws DatabaseServiceException
      */
     public static MySQLConnectionManager getInstance() throws DatabaseServiceException {
         MySQLConnectionManager result = instance;
@@ -101,16 +98,14 @@ public class MySQLConnectionManager {
             }
 
             return connResult;
-
         } catch (SQLException e) {
             logger.error("Test connection Failed!", e);
             throw new DatabaseServiceException(e);
         }
-
     }
 
     /**
-     * Get a connection form the connection pool.
+     * Get a connection from the connection pool.
      *
      * @return connection from the pool
      */
@@ -124,18 +119,16 @@ public class MySQLConnectionManager {
                     return connection;
                 }
             }
-            String dbURL = databaseConfiguration.toURI().toString();
+
             Class.forName(type.getClassPath()); // Unneeded since Java 6
-
             DriverManager.setLoginTimeout(10);
-
+            String dbURL = databaseConfiguration.toURI().toString();
             connection = DriverManager.getConnection(dbURL, databaseConfiguration.getDatabaseUser(),
                     databaseConfiguration.getDatabasePassword());
 
             logger.debug("*** Acquired New  connection for ::{} **** ", dbURL);
 
             return connection;
-
         } catch (ClassNotFoundException e) {
             logger.error("Jdbc Driver not found", e);
             throw new DatabaseServiceException(e.getMessage());
@@ -146,7 +139,6 @@ public class MySQLConnectionManager {
     }
 
     public void shutdown() {
-
         if (connection != null) {
             try {
                 connection.close();
@@ -154,7 +146,5 @@ public class MySQLConnectionManager {
                 logger.warn("Non-Managed connection could not be closed. Whoops!", e);
             }
         }
-
     }
-
 }

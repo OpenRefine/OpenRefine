@@ -59,6 +59,8 @@ public abstract class DatabaseService {
 
         static {
             try {
+                // TODO: Use system registered drivers from DriverMap instead?
+//                DriverManager.drivers().map(Object::getClass).map(Class::getCanonicalName).collect(Collectors.toUnmodifiableList());
 
                 DatabaseService.DBType.registerDatabase(MySQLDatabaseService.DB_NAME, MySQLDatabaseService.getInstance());
                 DatabaseService.DBType.registerDatabase(PgSQLDatabaseService.DB_NAME, PgSQLDatabaseService.getInstance());
@@ -73,7 +75,6 @@ public abstract class DatabaseService {
         public static void registerDatabase(String name, DatabaseService db) {
 
             if (!databaseServiceMap.containsKey(name)) {
-                // throw new DatabaseServiceException(name + " cannot be registered. Database Type already exists");
                 databaseServiceMap.put(name, db);
                 logger.info("Registered {} Database", name);
             } else {
@@ -119,15 +120,11 @@ public abstract class DatabaseService {
     public static DatabaseInfo getDatabaseInfo(Connection connection) throws SQLException {
         if (connection != null) {
             java.sql.DatabaseMetaData metadata = connection.getMetaData();
-            int dbMajorVersion = metadata.getDatabaseMajorVersion();
-            int dbMinorVersion = metadata.getDatabaseMinorVersion();
-            String dbProductVersion = metadata.getDatabaseProductVersion();
-            String dbProductName = metadata.getDatabaseProductName();
             DatabaseInfo dbInfo = new DatabaseInfo();
-            dbInfo.setDatabaseMajorVersion(dbMajorVersion);
-            dbInfo.setDatabaseMinorVersion(dbMinorVersion);
-            dbInfo.setDatabaseProductVersion(dbProductVersion);
-            dbInfo.setDatabaseProductName(dbProductName);
+            dbInfo.setDatabaseMajorVersion(metadata.getDatabaseMajorVersion());
+            dbInfo.setDatabaseMinorVersion(metadata.getDatabaseMinorVersion());
+            dbInfo.setDatabaseProductVersion(metadata.getDatabaseProductVersion());
+            dbInfo.setDatabaseProductName(metadata.getDatabaseProductName());
             return dbInfo;
         }
         return null;

@@ -62,6 +62,7 @@ public abstract class DatabaseCommand extends Command {
             try {
                 jdbcConfig.setDatabasePort(Integer.parseInt(dbPort));
             } catch (NumberFormatException nfe) {
+                // TODO: handle exception
             }
         }
 
@@ -84,9 +85,7 @@ public abstract class DatabaseCommand extends Command {
     protected void sendError(int status, HttpServletResponse response, Exception e)
             throws IOException {
 
-        // logger.info("sendError::{}", writer);
         response.sendError(status, e.getMessage());
-
     }
 
     /**
@@ -108,7 +107,7 @@ public abstract class DatabaseCommand extends Command {
 
         message = message + e.getMessage();
 
-        response.sendError(status, e.getMessage());
+        response.sendError(status, message);
 
     }
 

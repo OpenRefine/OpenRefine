@@ -57,8 +57,6 @@ public class MariaDBConnectionManager {
      * Create a new instance of this connection manager.
      *
      * @return an instance of the manager
-     *
-     * @throws DatabaseServiceException
      */
     public static MariaDBConnectionManager getInstance() throws DatabaseServiceException {
         MariaDBConnectionManager result = instance;
@@ -100,12 +98,10 @@ public class MariaDBConnectionManager {
             }
 
             return connResult;
-
         } catch (SQLException e) {
             logger.error("Test connection Failed!", e);
             throw new DatabaseServiceException(e);
         }
-
     }
 
     /**
@@ -117,10 +113,7 @@ public class MariaDBConnectionManager {
             throws DatabaseServiceException {
         try {
 
-            // logger.info("connection::{}, forceNewConnection: {}", connection, forceNewConnection);
-
             if (connection != null && !forceNewConnection) {
-                // logger.debug("connection closed::{}", connection.isClosed());
                 if (!connection.isClosed()) {
                     logger.debug("Returning existing connection::{}", connection);
                     return connection;
@@ -136,7 +129,6 @@ public class MariaDBConnectionManager {
             logger.debug("*** Acquired New  connection for ::{} **** ", dbURL);
 
             return connection;
-
         } catch (ClassNotFoundException e) {
             logger.error("Jdbc Driver not found", e);
             throw new DatabaseServiceException(e.getMessage());
@@ -147,7 +139,6 @@ public class MariaDBConnectionManager {
     }
 
     public void shutdown() {
-
         if (connection != null) {
             try {
                 connection.close();
@@ -156,5 +147,4 @@ public class MariaDBConnectionManager {
             }
         }
     }
-
 }

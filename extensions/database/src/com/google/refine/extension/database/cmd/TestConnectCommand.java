@@ -65,7 +65,6 @@ public class TestConnectCommand extends DatabaseCommand {
 
                 boolean connectionTestResult = DatabaseService.get(databaseConfiguration.getDatabaseType())
                         .testConnection(databaseConfiguration);
-
                 response.setStatus(HttpStatus.SC_OK);
                 respondJSON(response, Map.of("connectionResult", connectionTestResult,
                         "code", "ok"));
@@ -76,9 +75,10 @@ public class TestConnectCommand extends DatabaseCommand {
         } catch (Exception e) {
             logger.error("TestConnectCommand::Post::Exception::", e);
             throw new ServletException(e);
-        } finally {
-            // ProjectManager.singleton.setBusy(false);
         }
+//        finally {
+//             ProjectManager.singleton.setBusy(false);
+//        }
 
     }
 

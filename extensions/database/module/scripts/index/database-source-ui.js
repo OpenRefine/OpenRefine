@@ -203,6 +203,7 @@ Refine.DatabaseSourceUI.prototype.validateQuery = function(query) {
 };
 
 Refine.DatabaseSourceUI.prototype._updateDatabaseType = function(databaseType) {
+  // TODO: Generalize this to be able to use any installed JDBC driver (How do we find what parameters are allowed?)
   if(databaseType === "postgresql") {
       $( "#databaseUser" ).val("postgres");
       $( "#databasePort" ).val("5432");

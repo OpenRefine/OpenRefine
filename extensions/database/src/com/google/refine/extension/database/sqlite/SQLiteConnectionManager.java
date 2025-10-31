@@ -72,7 +72,8 @@ public class SQLiteConnectionManager {
         return result;
     }
 
-    public static String getDatabaseUrl(DatabaseConfiguration dbConfig) {
+    // This method is unique to SQLite. The equivalent is in DatabaseServer for other databases
+    static String getDatabaseUrl(DatabaseConfiguration dbConfig) {
         String dbPath = dbConfig.getDatabaseName();
         if (dbPath.contains("?")) {
             throw new IllegalArgumentException("Paths to SQLite databases are not allowed to contain '?'");

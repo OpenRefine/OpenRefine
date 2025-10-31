@@ -81,7 +81,9 @@ public class MySQLDatabaseService extends DatabaseService {
     @Override
     public DatabaseInfo executeQuery(DatabaseConfiguration dbConfig, String query) throws DatabaseServiceException {
         Connection connection = MySQLConnectionManager.getInstance().getConnection(dbConfig, false);
+//        connection.setReadOnly(true);
         try (Statement statement = connection.createStatement();
+//             statement.setMaxRows();
                 ResultSet queryResult = statement.executeQuery(query)) {
             List<DatabaseColumn> columns = getColumnsList(queryResult);
             List<DatabaseRow> rows = getRows(queryResult);
@@ -146,9 +148,7 @@ public class MySQLDatabaseService extends DatabaseService {
 
     @Override
     protected String getDatabaseUrl(DatabaseConfiguration dbConfig) {
-        int port = dbConfig.getDatabasePort();
-        return "jdbc:" + dbConfig.getDatabaseType() + "://" + dbConfig.getDatabaseHost()
-                + ((port == 0) ? "" : (":" + port)) + "/" + dbConfig.getDatabaseName() + "?useSSL=" + dbConfig.isUseSSL();
+        return super.getDatabaseUrl(dbConfig) + "?useSSL=" + dbConfig.isUseSSL();
     }
 
     @Override

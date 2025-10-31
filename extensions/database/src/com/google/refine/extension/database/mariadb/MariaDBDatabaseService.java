@@ -129,9 +129,7 @@ public class MariaDBDatabaseService extends DatabaseService {
 
     @Override
     protected String getDatabaseUrl(DatabaseConfiguration dbConfig) {
-        int port = dbConfig.getDatabasePort();
-        return "jdbc:" + dbConfig.getDatabaseType() + "://" + dbConfig.getDatabaseHost()
-                + ((port == 0) ? "" : (":" + port)) + "/" + dbConfig.getDatabaseName() + "?useSSL=" + dbConfig.isUseSSL();
+        return super.getDatabaseUrl(dbConfig) + "?useSSL=" + dbConfig.isUseSSL();
     }
 
     @Override

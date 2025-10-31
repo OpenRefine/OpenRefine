@@ -69,7 +69,6 @@ public class PgSQLDatabaseService extends DatabaseService {
     @Override
     public boolean testConnection(DatabaseConfiguration dbConfig) throws DatabaseServiceException {
         return PgSQLConnectionManager.getInstance().testConnection(dbConfig);
-
     }
 
     @Override
@@ -145,9 +144,7 @@ public class PgSQLDatabaseService extends DatabaseService {
 
     @Override
     protected String getDatabaseUrl(DatabaseConfiguration dbConfig) {
-        int port = dbConfig.getDatabasePort();
-        return "jdbc:" + dbConfig.getDatabaseType() + "://" + dbConfig.getDatabaseHost()
-                + ((port == 0) ? "" : (":" + port)) + "/" + dbConfig.getDatabaseName() + "?useSSL=" + dbConfig.isUseSSL();
+        return super.getDatabaseUrl(dbConfig) + "?useSSL=" + dbConfig.isUseSSL();
     }
 
     @Override
@@ -183,5 +180,4 @@ public class PgSQLDatabaseService extends DatabaseService {
             PgSQLConnectionManager.getInstance().shutdown();
         }
     }
-
 }

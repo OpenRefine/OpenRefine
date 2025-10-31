@@ -30,6 +30,7 @@
 package com.google.refine.extension.database;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -180,7 +181,7 @@ public class DatabaseImportController extends DefaultImportingController impleme
                     optionObj,
                     exceptions);
             try {
-                if (exceptions.size() == 0) {
+                if (exceptions.isEmpty()) {
                     job.project.update(); // update all internal models, indexes, caches, etc.
                     respondStatusOk(response);
                 } else {
@@ -235,11 +236,9 @@ public class DatabaseImportController extends DefaultImportingController impleme
 
         TabularImportingParserBase.readTable(
                 project,
-                metadata,
                 job,
                 new DBQueryResultImportReader(job, databaseService, querySource, columns, dbQueryInfo,
                         DatabaseModuleImpl.getPreviewBatchSize(), DEFAULT_PREVIEW_LIMIT),
-                querySource,
                 limit,
                 options,
                 exceptions);
@@ -291,7 +290,7 @@ public class DatabaseImportController extends DefaultImportingController impleme
                 public void run() {
                     ProjectMetadata pm = new ProjectMetadata();
                     pm.setName(JSONUtilities.getString(optionObj, "projectName", "Untitled"));
-                    pm.setEncoding(JSONUtilities.getString(optionObj, "encoding", "UTF-8"));
+                    pm.setEncoding(JSONUtilities.getString(optionObj, "encoding", StandardCharsets.UTF_8.name()));
 
                     try {
                         parseCreate(
@@ -307,7 +306,7 @@ public class DatabaseImportController extends DefaultImportingController impleme
                     }
 
                     if (!job.canceled) {
-                        if (exceptions.size() > 0) {
+                        if (!exceptions.isEmpty()) {
                             job.setError(exceptions);
                         } else {
                             project.update(); // update all internal models, indexes, caches, etc.
@@ -362,11 +361,9 @@ public class DatabaseImportController extends DefaultImportingController impleme
 
         TabularImportingParserBase.readTable(
                 project,
-                metadata,
                 job,
                 new DBQueryResultImportReader(job, databaseService, querySource, columns, dbQueryInfo,
                         DatabaseModuleImpl.getCreateBatchSize(), count),
-                querySource,
                 limit,
                 options,
                 exceptions);
