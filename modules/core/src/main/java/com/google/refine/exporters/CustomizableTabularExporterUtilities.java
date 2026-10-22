@@ -39,8 +39,8 @@ import java.net.URISyntaxException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -392,7 +392,7 @@ abstract public class CustomizableTabularExporterUtilities {
                                 }
                             }
                         } else if (value instanceof OffsetDateTime) {
-                            text = ((OffsetDateTime) value).format(DateTimeFormatter.ISO_INSTANT);
+                            text = dateFormatter.format(Date.from(((OffsetDateTime) value).toInstant()));
                         } else {
                             text = value.toString();
                         }
