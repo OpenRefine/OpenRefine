@@ -166,7 +166,7 @@ public class JythonEvaluableTest {
 
     @Test
     public void testEvalErrorOnSomeBindings() {
-        String testKey = "PI";
+        String testKey = "project";
         Properties bindings = createBindings();
         assertTrue(bindings.containsKey(testKey), "Bindings should contain '" + testKey + "'.");
 
