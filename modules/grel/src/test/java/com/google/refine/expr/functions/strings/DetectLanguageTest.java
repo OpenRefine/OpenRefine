@@ -2,8 +2,10 @@
 package com.google.refine.expr.functions.strings;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
+import java.io.IOException;
 import java.util.Map;
 
 import com.optimaize.langdetect.i18n.LdLocale;
@@ -11,6 +13,7 @@ import org.testng.annotations.Test;
 
 import com.google.refine.expr.EvalError;
 import com.google.refine.grel.GrelTestBase;
+import com.google.refine.util.DetectLanguageUtils;
 
 public class DetectLanguageTest extends GrelTestBase {
 
@@ -28,6 +31,13 @@ public class DetectLanguageTest extends GrelTestBase {
             assertEquals(invoke(functionName, s), ldLocale.getLanguage());
             assertTrue(invoke(functionName, s) instanceof String);
         });
+    }
+
+    @Test(invocationCount = 8, threadPoolSize = 4)
+    public void detectsDifferentInputsWhenTheDetectorIsShared() throws IOException {
+        assertEquals(DetectLanguageUtils.detect("J'aime travailler à la bibliothèque").get().getLanguage(), "fr");
+        assertEquals(DetectLanguageUtils.detect("I work in a public library every day").get().getLanguage(), "en");
+        assertFalse(DetectLanguageUtils.detect("12345").isPresent());
     }
 
     @Test
