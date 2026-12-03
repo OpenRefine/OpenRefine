@@ -17,7 +17,8 @@ public class GetWorkspaceSpaceCommand extends Command {
     @Override
     public void doGet(HttpServletRequest request, HttpServletResponse response) throws IOException {
         Map<String, Long> space = Map.of();
-        if (ProjectManager.singleton instanceof FileProjectManager manager) {
+        if (ProjectManager.singleton instanceof FileProjectManager) {
+            FileProjectManager manager = (FileProjectManager) ProjectManager.singleton;
             try {
                 FileStore store = Files.getFileStore(manager.getWorkspaceDir().toPath());
                 long available = store.getUsableSpace();
