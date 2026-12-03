@@ -6,13 +6,18 @@ describe(__filename, function () {
     cy.getCell(1, 'Water').find('.data-table-cell-edit').should('be.visible');
   });
 
-  it('Ensure the Edit button opens a popup', function () {
+  it('Opens the editor below the edited cell without covering its value', function () {
     cy.loadAndVisitProject('food.mini');
     cy.getCell(1, 'Shrt_Desc').as('cell');
     cy.get('@cell').trigger('mouseover');
     cy.get('@cell').find('.data-table-cell-edit').click();
     cy.get('.menu-container.data-table-cell-editor').should('exist');
     cy.get('.menu-container.data-table-cell-editor textarea').should('have.value', 'BUTTER,WHIPPED,WITH SALT');
+    cy.get('@cell').then(($cell) => {
+      cy.get('.menu-container.data-table-cell-editor').should(($editor) => {
+        expect($editor[0].getBoundingClientRect().top).to.be.at.least($cell[0].getBoundingClientRect().bottom);
+      });
+    });
   });
 
   it('Test a simple edit', function () {

@@ -145,7 +145,6 @@ DataTableCellUI.prototype._startEdit = function(elmt) {
   }
 
   MenuSystem.showMenu(menu, function(){});
-  MenuSystem.positionMenuLeftRight(menu, $(this._td));
 
   var commit = function() {
     var type = elmts.typeSelect[0].value;
@@ -237,11 +236,11 @@ DataTableCellUI.prototype._startEdit = function(elmt) {
         MenuSystem.dismissAll();
       }
     }
-  })
-  .trigger('select')
-  .trigger('focus');
+  });
 
   setInitialHeightTextArea(elmts.textarea[0]);
+  MenuSystem.positionMenuAboveBelow(menu, $(this._td));
+  elmts.textarea.trigger('select').trigger('focus');
 
   elmts.cancelButton.on('click',function() {
     MenuSystem.dismissAll();
