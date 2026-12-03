@@ -113,11 +113,29 @@ function PreferenceUI(tr, key, initialValue) {
   });
 }
 
+function formatWorkspaceBytes(bytes) {
+  var unit = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
+  var index = Math.min(unit.length - 1, Math.floor(Math.log10(Math.max(bytes, 1)) / 3));
+  return new Intl.NumberFormat(undefined, {
+    style: 'unit',
+    unit: unit[index],
+    maximumFractionDigits: 1
+  }).format(bytes / Math.pow(1000, index));
+}
+
 function populatePreferences(prefs) {
   var body = $("#body-info").empty();
 
   $("#or-proj-starting").text($.i18n('core-project/starting')+"...");
   $('<h1>').text($.i18n('core-index/preferences')).appendTo(body);
+  var workspaceSpace = $('<p id="workspace-space" role="status">')
+    .text($.i18n('core-index/workspace-space-loading')).appendTo(body);
+  $.getJSON('command/core/get-workspace-space').done(function(space) {
+    workspaceSpace.text($.i18n('core-index/workspace-space',
+      formatWorkspaceBytes(space.availableBytes), formatWorkspaceBytes(space.totalBytes)));
+  }).fail(function() {
+    workspaceSpace.text($.i18n('core-index/workspace-space-unavailable'));
+  });
   $('#app-home-button').attr('title', $.i18n('core-index/navigate-home'));
 
   var table = $('<table>')
