@@ -1,1 +1,7 @@
-{}
+{
+    "wikibase-schema-management-dialog/rename": "Preimenuj",
+    "wikibase-schema-management-dialog/delete": "Izbriši",
+    "wikibase-statement-settings/mode-options/delete/label": "Izbriši",
+    "wikibase-account/password-label": "Lozinka",
+    "wikibase-account/password-placeholder": "lozinka"
+}

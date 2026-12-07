@@ -1,1 +1,22 @@
-{}
+{
+    "core-recon/column": "Stupac",
+    "core-recon/type": "Vrsta",
+    "core-index/title": "Naslov",
+    "core-index-import/name": "Ime",
+    "core-index-import/mime-type": "Vrsta medija",
+    "core-index-import/format": "Format",
+    "core-index-import/size": "Veličina",
+    "core-dialogs/sql-exporter-size-header": "Veličina",
+    "core-index-open/name": "Ime",
+    "core-dialogs/name": "Ime",
+    "core-facets/name": "ime",
+    "core-dialogs/action": "Radnja",
+    "core-index-open/rename": "Preimenuj",
+    "core-index/delete": "Izbriši",
+    "core-index/new-proj-name": "Ime novog projekta:",
+    "core-index-open/new-title": "Ime novog projekta:",
+    "core-index-open/warning-rename": "Neuspjelo primenovanje projekta:",
+    "core-index/error-rename": "Neuspjelo primenovanje projekta:",
+    "core-index-open/edit-meta-data": "Informacije",
+    "core-index/about": "Informacije"
+}
