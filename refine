@@ -294,7 +294,7 @@ mac_dist() {
     build_prepare
     mvn_prepare
     "$MVN" versions:set -DnewVersion="$VERSION"
-    "$MVN" package -P default
+    "$MVN" package -P mac
 }
 
 test() {
