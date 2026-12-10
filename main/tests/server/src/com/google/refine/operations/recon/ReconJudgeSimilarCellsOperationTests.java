@@ -28,11 +28,14 @@
 package com.google.refine.operations.recon;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertNull;
 
 import java.io.IOException;
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -53,6 +56,7 @@ import com.google.refine.model.ColumnsDiff;
 import com.google.refine.model.Project;
 import com.google.refine.model.Recon;
 import com.google.refine.model.Recon.Judgment;
+import com.google.refine.model.ReconCandidate;
 import com.google.refine.model.recon.ReconConfig;
 import com.google.refine.model.recon.StandardReconConfig;
 import com.google.refine.operations.OperationDescription;
@@ -199,10 +203,12 @@ public class ReconJudgeSimilarCellsOperationTests extends RefineTest {
         assertNull(project.rows.get(1).cells.get(0).recon);
     }
 
-    private Recon newRecon(long historyEntryId, long id, int batchSize) {
-        Recon recon = new Recon(id, historyEntryId, Judgment.New, null, null, null, null,
+    private Recon newRecon(long historyEntryId, long id, int batchSize, List<ReconCandidate> candidates) {
+        Recon recon = new Recon(id, historyEntryId, Judgment.New, null, null, null, candidates,
                 service, identifierSpace, schemaSpace, "similar", batchSize, -1);
-        recon.candidates = null;
+        if (candidates == null) {
+            recon.candidates = null;
+        }
         return recon;
     }
 
@@ -215,15 +221,81 @@ public class ReconJudgeSimilarCellsOperationTests extends RefineTest {
 
         long historyEntryId = project.history.getLastPastEntries(1).get(0).id;
         long commonReconId = project.rows.get(0).getCell(1).recon.id;
+        List<ReconCandidate> expectedCandidates = Arrays.asList(
+                new ReconCandidate("h", "e 1", null, 98.0),
+                new ReconCandidate("p", "x 1", null, 98.0),
+                new ReconCandidate("h2", "e 2", null, 76.0),
+                new ReconCandidate("p2", "x 2", null, 76.0));
 
         Project expected = createProject(
                 new String[] { "foo", "bar" },
                 new Serializable[][] {
-                        { "a", new Cell("b", newRecon(historyEntryId, commonReconId, 3)) },
-                        { "c", new Cell("b", newRecon(historyEntryId, commonReconId, 3)) },
+                        { "a", new Cell("b", newRecon(historyEntryId, commonReconId, 3, expectedCandidates)) },
+                        { "c", new Cell("b", newRecon(historyEntryId, commonReconId, 3, expectedCandidates)) },
                         { "c", new Cell("d", testRecon("b", "j", Recon.Judgment.None)) },
-                        { "d", new Cell("b", newRecon(historyEntryId, commonReconId, 3)) }
+                        { "d", new Cell("b", newRecon(historyEntryId, commonReconId, 3, expectedCandidates)) }
                 });
         assertProjectEquals(project, expected);
+    }
+
+    @Test
+    public void testShareNewTopicsPreservesAndDeduplicatesCandidatesOnDiscard() throws Exception {
+        ReconCandidate c1Lower = new ReconCandidate("Q1", "First item", new String[] { "Q5" }, 80.0);
+        ReconCandidate c1Higher = new ReconCandidate("Q1", "First item", new String[] { "Q5" }, 95.0);
+        ReconCandidate c2 = new ReconCandidate("Q2", "Second item", new String[] { "Q5" }, 60.0);
+        ReconCandidate c3 = new ReconCandidate("Q3", "Third item", new String[] { "Q5" }, 85.0);
+
+        Recon recon0 = new Recon(10L, 1L, Judgment.None, null, null, null, Arrays.asList(c1Lower, c2),
+                service, identifierSpace, schemaSpace, "auto", 1, -1);
+        Recon recon1 = new Recon(11L, 1L, Judgment.None, null, null, null, Arrays.asList(c3, c1Higher),
+                service, identifierSpace, schemaSpace, "auto", 1, -1);
+
+        Project proj = createProject(
+                new String[] { "item" },
+                new Serializable[][] {
+                        { new Cell("alpha", recon0) },
+                        { new Cell("alpha", recon1) },
+                        { "alpha" }
+                });
+        proj.columnModel.columns.get(0).setReconConfig(reconConfig);
+
+        runOperation(new ReconJudgeSimilarCellsOperation(ENGINE_CONFIG, "item", "alpha", Judgment.New, null, true), proj);
+
+        Recon shared = proj.rows.get(0).getCell(0).recon;
+        assertEquals(shared.id, proj.rows.get(1).getCell(0).recon.id);
+        assertEquals(shared.id, proj.rows.get(2).getCell(0).recon.id);
+        assertEquals(shared.judgment, Judgment.New);
+        assertEquals(shared.judgmentBatchSize, 3);
+        assertEquals(shared.candidates, Arrays.asList(c1Higher, c3, c2));
+
+        // Discarding judgments afterwards recovers the preserved candidates.
+        runOperation(new ReconJudgeSimilarCellsOperation(ENGINE_CONFIG, "item", "alpha", Judgment.None, null, false), proj);
+        Recon discarded = proj.rows.get(0).getCell(0).recon;
+        assertEquals(discarded.judgment, Judgment.None);
+        assertEquals(discarded.candidates, Arrays.asList(c1Higher, c3, c2));
+    }
+
+    @Test
+    public void testShareNewTopicsAdoptsServiceMetadataWhenReconConfigMissing() throws Exception {
+        ReconCandidate c1 = new ReconCandidate("Q42", "Douglas Adams", null, 90.0);
+        Recon placeholder = new Recon(9L, null, null);
+        Recon recon0 = new Recon(10L, 1L, Judgment.None, null, null, null, Collections.singletonList(c1),
+                service, identifierSpace, schemaSpace, "auto", 1, -1);
+
+        Project proj = createProject(
+                new String[] { "item" },
+                new Serializable[][] {
+                        { new Cell("doug", placeholder) },
+                        { new Cell("doug", recon0) }
+                });
+
+        runOperation(new ReconJudgeSimilarCellsOperation(ENGINE_CONFIG, "item", "doug", Judgment.New, null, true), proj);
+
+        Recon shared = proj.rows.get(0).getCell(0).recon;
+        assertNotEquals(shared.id, recon0.id);
+        assertEquals(shared.service, service);
+        assertEquals(shared.identifierSpace, identifierSpace);
+        assertEquals(shared.schemaSpace, schemaSpace);
+        assertEquals(shared.candidates, Collections.singletonList(c1));
     }
 }
