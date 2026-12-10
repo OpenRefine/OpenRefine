@@ -426,6 +426,7 @@
     "core-facets/big-dot": "Big dot size",
     "core-facets/export-plot": "Export plot",
     "core-facets/numeric": "Numeric",
+    "core-facets/non-numeric": "Non-numeric",
     "core-facets/value-range": "$1 — $2",
     "core-project/open": "Open",
     "core-project/permalink": "Permalink",
