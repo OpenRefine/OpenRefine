@@ -1,0 +1,6 @@
+{
+    "database-source/databaseTypeLabel": "Vrsta",
+    "database-source/connectionNameLabel": "Ime",
+    "database-source/databaseUserLabel": "Korisnik",
+    "database-source/databasePasswordLabel": "Lozinka"
+}
