@@ -78,12 +78,12 @@ public class Get implements Function {
                                 length = ExpressionUtils.toObjectList(v).size();
                             }
 
+                            if (to == null && ((Number) from).longValue() < -length) {
+                                throw new IndexOutOfBoundsException("Index " + from + " out of bounds for length " + length);
+                            }
                             int start = ((Number) from).intValue();
                             if (start < 0) {
                                 start = length + start;
-                            }
-                            if (to == null && start < 0) {
-                                throw new IndexOutOfBoundsException("Index " + from + " out of bounds for length " + length);
                             }
                             start = Math.min(length, Math.max(0, start));
 
@@ -130,12 +130,12 @@ public class Get implements Function {
                         } else {
                             String s = (v instanceof String) ? (String) v : v.toString();
 
+                            if (to == null && ((Number) from).longValue() < -s.length()) {
+                                throw new IndexOutOfBoundsException("Index " + from + " out of bounds for length " + s.length());
+                            }
                             int start = ((Number) from).intValue();
                             if (start < 0) {
                                 start = s.length() + start;
-                            }
-                            if (to == null && start < 0) {
-                                throw new IndexOutOfBoundsException("Index " + from + " out of bounds for length " + s.length());
                             }
                             start = Math.min(s.length(), Math.max(0, start));
 

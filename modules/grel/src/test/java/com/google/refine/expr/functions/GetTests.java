@@ -75,6 +75,8 @@ public class GetTests extends GrelTestBase {
         Assert.assertEquals(MetaParser.parse("grel:value[-1]").evaluate(bindings), "y");
         Assert.assertTrue(MetaParser.parse("grel:value[-3]").evaluate(bindings) instanceof EvalError);
         Assert.assertTrue(MetaParser.parse("grel:value[-2147483648]").evaluate(bindings) instanceof EvalError);
+        Assert.assertTrue(MetaParser.parse("grel:value[-4294967296]").evaluate(bindings) instanceof EvalError);
+        Assert.assertTrue(MetaParser.parse("grel:value[-4294967295]").evaluate(bindings) instanceof EvalError);
     }
 
     @Test
