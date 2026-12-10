@@ -29,8 +29,15 @@
 
 package com.google.refine.extension.database.duckdb;
 
+import static org.testng.Assert.assertThrows;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.List;
 
 import org.testng.Assert;
@@ -72,13 +79,80 @@ public class DuckDBDatabaseServiceTest extends DBExtensionTests {
     }
 
     @Test
-    public void testGetConnection() throws DatabaseServiceException {
+    public void testGetConnection() throws DatabaseServiceException, SQLException {
 
         DuckDBDatabaseService duckDBDatabaseService = (DuckDBDatabaseService) DatabaseService
                 .get(DuckDBDatabaseService.DB_NAME);
-        Connection conn = duckDBDatabaseService.getConnection(testDbConfig);
+        try (Connection conn = duckDBDatabaseService.getConnection(testDbConfig)) {
+            Assert.assertNotNull(conn);
+        }
+    }
 
-        Assert.assertNotNull(conn);
+    @Test
+    public void testGetDatabaseUrlWithSpaces() throws DatabaseServiceException, SQLException, IOException {
+        Path tempDir = Files.createTempDirectory("duckdb path with spaces");
+        Path dbFile = tempDir.resolve("my data.duckdb");
+        try {
+            Files.copy(Path.of(DEFAULT_DUCKDB_DB_NAME), dbFile);
+            DatabaseConfiguration spacedConfig = new DatabaseConfiguration();
+            spacedConfig.setDatabaseName(dbFile.toString());
+            spacedConfig.setDatabaseType(DuckDBDatabaseService.DB_NAME);
+
+            DuckDBDatabaseService duckDBDatabaseService = (DuckDBDatabaseService) DatabaseService
+                    .get(DuckDBDatabaseService.DB_NAME);
+
+            Assert.assertEquals(duckDBDatabaseService.getDatabaseUrl(spacedConfig), "jdbc:duckdb:" + dbFile);
+
+            try (Connection conn = duckDBDatabaseService.getConnection(spacedConfig);
+                    Statement stmt = conn.createStatement();
+                    ResultSet resultSet = stmt.executeQuery("SELECT count(*) FROM " + testTable)) {
+                Assert.assertTrue(resultSet.next());
+                Assert.assertTrue(resultSet.getInt(1) > 0);
+            }
+        } finally {
+            Files.deleteIfExists(dbFile);
+            Files.deleteIfExists(tempDir);
+        }
+    }
+
+    /*
+     * A semicolon would let the path append JDBC options such as duckdb.read_only=false, which take precedence over the
+     * properties supplied to the driver
+     */
+    @Test
+    public void testGetConnectionWithSemicolon() throws IOException {
+        Path dbFile = Files.createTempFile("test_db", ";duckdb.read_only=false");
+        try {
+            DatabaseConfiguration semicolonConfig = new DatabaseConfiguration();
+            semicolonConfig.setDatabaseName(dbFile.toString());
+            semicolonConfig.setDatabaseType(DuckDBDatabaseService.DB_NAME);
+
+            assertThrows(IllegalArgumentException.class,
+                    () -> DuckDBDatabaseService.getInstance().getConnection(semicolonConfig));
+        } finally {
+            Files.deleteIfExists(dbFile);
+        }
+    }
+
+    /*
+     * Read-only mode still allows writes outside the database, so external file access is disabled
+     */
+    @Test
+    public void testExternalAccessDisabled() throws DatabaseServiceException, SQLException, IOException {
+        Path outputFile = Files.createTempFile("duckdb", ".csv");
+        Files.delete(outputFile);
+        try {
+            DuckDBDatabaseService duckDBDatabaseService = (DuckDBDatabaseService) DatabaseService
+                    .get(DuckDBDatabaseService.DB_NAME);
+            try (Connection conn = duckDBDatabaseService.getConnection(testDbConfig);
+                    Statement stmt = conn.createStatement()) {
+                assertThrows(SQLException.class,
+                        () -> stmt.execute("COPY (SELECT * FROM " + testTable + ") TO '" + outputFile + "'"));
+            }
+            Assert.assertFalse(Files.exists(outputFile));
+        } finally {
+            Files.deleteIfExists(outputFile);
+        }
     }
 
     /*

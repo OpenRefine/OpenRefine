@@ -61,10 +61,11 @@ public class DuckDBConnectionManagerTest extends DBExtensionTests {
     }
 
     @Test
-    public void testGetConnection() throws DatabaseServiceException {
+    public void testGetConnection() throws DatabaseServiceException, SQLException {
 
-        Connection conn = DuckDBConnectionManager.getInstance().getConnection(testDbConfig);
-        Assert.assertNotNull(conn);
+        try (Connection conn = DuckDBConnectionManager.getInstance().getConnection(testDbConfig)) {
+            Assert.assertNotNull(conn);
+        }
     }
 
     @Test

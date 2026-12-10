@@ -30,8 +30,6 @@
 package com.google.refine.extension.database.duckdb;
 
 import java.io.File;
-import java.net.URI;
-import java.net.URISyntaxException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -74,8 +72,8 @@ public class DuckDBConnectionManager {
         if (dbPath == null || dbPath.isEmpty()) {
             throw new IllegalArgumentException("DuckDB database file path must not be empty.");
         }
-        if (dbPath.contains("?")) {
-            throw new IllegalArgumentException("Paths to DuckDB databases are not allowed to contain '?'");
+        if (dbPath.contains("?") || dbPath.contains(";")) {
+            throw new IllegalArgumentException("Paths to DuckDB databases are not allowed to contain '?' or ';'");
         }
         if (dbPath.startsWith("//") || dbPath.startsWith("\\\\") || dbPath.startsWith("\\/") || dbPath.startsWith("/\\")) {
             throw new IllegalArgumentException("File path starts with illegal prefix; only local files are accepted.");
@@ -83,15 +81,7 @@ public class DuckDBConnectionManager {
         if (!new File(dbPath).isFile()) {
             throw new IllegalArgumentException("File could not be read: " + dbPath);
         }
-        try {
-            URI uri = new URI(
-                    "jdbc:" + dbConfig.getDatabaseType().toLowerCase(),
-                    dbPath,
-                    null);
-            return uri.toASCIIString();
-        } catch (URISyntaxException e) {
-            throw new IllegalArgumentException(e);
-        }
+        return "jdbc:" + dbConfig.getDatabaseType().toLowerCase() + ":" + dbPath;
     }
 
     /**
@@ -110,8 +100,11 @@ public class DuckDBConnectionManager {
      * @return boolean
      */
     public boolean testConnection(DatabaseConfiguration dbConfig) throws DatabaseServiceException {
-        Connection conn = getConnection(dbConfig);
-        return conn != null;
+        try (Connection conn = getConnection(dbConfig)) {
+            return conn != null;
+        } catch (SQLException e) {
+            throw new DatabaseServiceException(e);
+        }
     }
 
     /**
@@ -125,6 +118,7 @@ public class DuckDBConnectionManager {
             Class.forName(type.getClassPath());
             Properties props = new Properties();
             props.setProperty("duckdb.read_only", "true");
+            props.setProperty("enable_external_access", "false");
             Connection connection = DriverManager.getConnection(dbURL, props);
             logger.debug("*** Acquired New  connection for ::{} **** ", dbURL);
             return connection;
