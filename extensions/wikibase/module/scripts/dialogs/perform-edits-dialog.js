@@ -96,6 +96,9 @@ PerformEditsDialog.updateEditCount = function(edit_count) {
       WikibaseManager.getSelectedWikibaseMainPage(),
       WikibaseManager.getSelectedWikibaseName(),
   ));
+  if (WikibaseManager.getSelectedWikibaseSiteIri() === WikidataManifestV1_0.wikibase.site_iri) {
+    this._elmts.reviewYourEdits.append(' ', $.i18n('perform-wikibase-edits/wikidata-mass-editing-policy'));
+  }
 };
 
 PerformEditsDialog._updateWarnings = function(data) {
