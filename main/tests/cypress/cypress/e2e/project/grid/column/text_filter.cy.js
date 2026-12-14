@@ -10,10 +10,10 @@ describe('Checks Text-filter + Case Sensitive + Regex', () => {
     cy.get('#summary-bar > span').should('have.text', '65 matching rows (199 total)');
   });
   it('Test singular form when a single row matches', () => {
-    cy.loadAndVisitProject('food.small');
+    cy.loadAndVisitProject('food.mini');
     cy.columnActionClick('Shrt_Desc', ['Text filter']);
-    cy.get('.input-container > input').should('be.visible').type('MILK,GOAT');
-    cy.get('#summary-bar > span').should('have.text', '1 matching row (199 total)');
+    cy.get('.input-container > input').should('be.visible').type('WHIPPED');
+    cy.get('#summary-bar > span').should('have.text', '1 matching row (2 total)');
   });
   it('Test Exact String with case sensitive', () => {
     cy.loadAndVisitProject('food.small');
