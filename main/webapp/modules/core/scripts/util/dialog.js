@@ -189,10 +189,15 @@ DialogSystem.showBusy = function(message) {
   $('<img>').attr("src", "images/large-spinner.gif").appendTo(body);
   $('<span>').html(" " + (message || $.i18n('core-util-enc/working')+"...")).appendTo(body);
 
+  var previousFocus = document.activeElement;
   var level = DialogSystem.showDialog(frame);
 
   return function() {
+    var restoreFocus = document.activeElement === frame[0];
     DialogSystem.dismissUntil(level - 1);
+    if (restoreFocus && previousFocus && previousFocus.isConnected && document.activeElement === document.body) {
+      previousFocus.focus({ preventScroll: true });
+    }
   };
 };
 
