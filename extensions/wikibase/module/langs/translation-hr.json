@@ -3,5 +3,21 @@
     "wikibase-schema-management-dialog/delete": "Izbriši",
     "wikibase-statement-settings/mode-options/delete/label": "Izbriši",
     "wikibase-account/password-label": "Lozinka",
-    "wikibase-account/password-placeholder": "lozinka"
+    "wikibase-account/password-placeholder": "lozinka",
+    "wikibase-account/dialog-header": "$1 račun",
+    "wikibase-extension/manage-wikibase-account": "Upravljaj Wikibase računom…",
+    "wikibase-schema/alias": "Alias",
+    "wikibase-schema/schema-validation/path-element/alias": "Alias",
+    "wikibase-schema/schema-validation/path-element/alias/with-name": "Alias ($1)",
+    "wikibase-account/access-token-label": "Token za pristup",
+    "wikibase-account/access-token-placeholder": "token za pristup",
+    "wikibase-schema/label": "Oznaka",
+    "wikibase-schema/schema-validation/path-element/label": "Oznaka",
+    "wikibase-schema/edits-preview-tab-header": "Pregled",
+    "wikibase-schema/property-placeholder": "svojstvo",
+    "wikibase-statement-settings/strategy-options/property/label": "Svojstvo",
+    "wikibase-schema/schema-validation/path-element/property": "Svojstvo",
+    "wikibase-save-schema-dialog/save": "Spremi",
+    "wikibase-schema/schema-tab-header": "Shema",
+    "wikibase-schema/terms-header": "Pojmovi"
 }

@@ -2,5 +2,11 @@
     "database-source/databaseTypeLabel": "Vrsta",
     "database-source/connectionNameLabel": "Ime",
     "database-source/databaseUserLabel": "Korisnik",
-    "database-source/databasePasswordLabel": "Lozinka"
+    "database-source/databasePasswordLabel": "Lozinka",
+    "database-import/importer-name": "Baza podataka",
+    "database-parsing/option": "Opcije",
+    "database-source/databasePortLabel": "Priključak",
+    "database-source/databaseSaveButton": "Spremi",
+    "database-source/databaseSchemaLabel": "Shema",
+    "database-parsing/worksheet": "Radni listovi"
 }
