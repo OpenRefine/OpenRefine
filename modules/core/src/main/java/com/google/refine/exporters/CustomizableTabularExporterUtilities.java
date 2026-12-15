@@ -276,6 +276,18 @@ abstract public class CustomizableTabularExporterUtilities {
 
         @JsonProperty("name")
         String columnName;
+
+        // Jackson doesn't use the superclass creator, so the formatter would otherwise be set up before
+        // the date settings were deserialized
+        @JsonCreator
+        ColumnOptions(
+                @JsonProperty("name") String columnName,
+                @JsonProperty("reconSettings") ReconSettings reconSettings,
+                @JsonProperty("dateSettings") DateSettings dateSettings,
+                @JsonProperty("nullValueToEmptyStr") boolean includeNullFieldValue) {
+            super(reconSettings, dateSettings, includeNullFieldValue);
+            this.columnName = columnName;
+        }
     }
 
     static public class CellFormatter {
@@ -306,6 +318,7 @@ abstract public class CustomizableTabularExporterUtilities {
             if (dateSettings != null) {
                 date = dateSettings;
             }
+            this.includeNullFieldValue = includeNullFieldValue;
             setup();
         }
 
