@@ -33,6 +33,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package com.google.refine.exporters;
 
+import static com.google.refine.exporters.ExporterDateTestUtils.PER_COLUMN_OPTIONS;
+import static com.google.refine.exporters.ExporterDateTestUtils.createDateGrid;
+import static com.google.refine.exporters.ExporterDateTestUtils.dateOptions;
+import static com.google.refine.exporters.ExporterDateTestUtils.expectedDate;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -40,8 +44,11 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.StringWriter;
+import java.text.DateFormat;
+import java.util.Locale;
 import java.util.Properties;
 
+import org.apache.commons.text.StringEscapeUtils;
 import org.slf4j.LoggerFactory;
 import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
@@ -210,6 +217,61 @@ public class HtmlExporterTests extends RefineTest {
                 "</html>\n");
     }
 
+    private static String htmlTable(String cell) {
+        return "<html>\n<head>\n<title>" + TEST_PROJECT_NAME + "</title>\n<meta charset=\"utf-8\" />\n</head>\n<body>\n<table>\n"
+                + "<tr><th>column0</th></tr>\n<tr><td>" + StringEscapeUtils.escapeXml10(cell) + "</td></tr>\n</table>\n</body>\n</html>\n";
+    }
+
+    @Test(dataProvider = "dateFormats", dataProviderClass = ExporterDateTestUtils.class)
+    public void exportDateFormats(String format, boolean omitTime, int style) throws IOException {
+        createDateGrid(project, 1);
+        when(options.getProperty("options")).thenReturn(dateOptions(format, omitTime));
+
+        SUT.export(project, options, engine, writer);
+
+        Assert.assertEquals(writer.toString(), htmlTable(expectedDate(style, omitTime, Locale.getDefault(Locale.Category.FORMAT))));
+    }
+
+    @Test
+    public void exportDateLocaleSpecificFormat() throws IOException {
+        Locale original = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
+        try {
+            createDateGrid(project, 1);
+            when(options.getProperty("options")).thenReturn(dateOptions("locale-short", true));
+
+            SUT.export(project, options, engine, writer);
+
+            Assert.assertEquals(writer.toString(), htmlTable("15.03.23"));
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, original);
+        }
+    }
+
+    @Test
+    public void exportDateDefaultIsIso8601() throws IOException {
+        createDateGrid(project, 1);
+
+        SUT.export(project, options, engine, writer);
+
+        Assert.assertEquals(writer.toString(), htmlTable("2023-03-15T13:45:30Z"));
+    }
+
+    @Test
+    public void exportDifferentDateFormatsPerColumn() throws IOException {
+        createDateGrid(project, 3);
+        when(options.getProperty("options")).thenReturn(PER_COLUMN_OPTIONS);
+
+        SUT.export(project, options, engine, writer);
+
+        String longDate = expectedDate(DateFormat.LONG, false, Locale.getDefault(Locale.Category.FORMAT));
+        Assert.assertEquals(writer.toString(),
+                "<html>\n<head>\n<title>" + TEST_PROJECT_NAME + "</title>\n<meta charset=\"utf-8\" />\n</head>\n<body>\n<table>\n"
+                        + "<tr><th>column0</th><th>column1</th><th>column2</th></tr>\n"
+                        + "<tr><td>2023-03-15</td><td>" + StringEscapeUtils.escapeXml10(longDate) + "</td><td>15/03/2023</td></tr>\n"
+                        + "</table>\n</body>\n</html>\n");
+    }
+
     // helper methods
 
     protected void CreateColumns(int noOfColumns) {
@@ -233,4 +295,5 @@ public class HtmlExporterTests extends RefineTest {
             project.rows.add(row);
         }
     }
+
 }

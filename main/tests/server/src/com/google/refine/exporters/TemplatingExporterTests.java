@@ -33,11 +33,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package com.google.refine.exporters;
 
+import static com.google.refine.exporters.ExporterDateTestUtils.TEST_DATE;
+import static com.google.refine.exporters.ExporterDateTestUtils.createDateGrid;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.io.StringWriter;
+import java.util.Locale;
 import java.util.Properties;
 
 import org.slf4j.LoggerFactory;
@@ -45,6 +48,7 @@ import org.testng.Assert;
 import org.testng.annotations.AfterMethod;
 import org.testng.annotations.BeforeMethod;
 import org.testng.annotations.BeforeTest;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import com.google.refine.ProjectManager;
@@ -271,6 +275,61 @@ public class TemplatingExporterTests extends RefineTest {
                         + suffix);
     }
 
+    private void setTemplate(String template) {
+        when(options.getProperty("template")).thenReturn(template);
+        when(options.getProperty("prefix")).thenReturn("");
+        when(options.getProperty("suffix")).thenReturn("");
+        when(options.getProperty("separator")).thenReturn("\n");
+    }
+
+    @Test
+    public void exportDateDefaultFormat() throws IOException {
+        createDateGrid(project, 1);
+        setTemplate("{{cells.column0.value}}");
+
+        SUT.export(project, options, engine, writer);
+
+        Assert.assertEquals(writer.toString(), TEST_DATE.toString());
+    }
+
+    @DataProvider(name = "datePatterns")
+    public Object[][] datePatterns() {
+        return new Object[][] {
+                { "yyyy-MM-dd", "2023-03-15" },
+                { "yyyy-MM-dd'T'HH:mm:ss", "2023-03-15T13:45:30" },
+                { "dd/MM/yyyy", "15/03/2023" },
+                { "MMMM d, yyyy", "March 15, 2023" },
+                { "MMM d, yyyy", "Mar 15, 2023" },
+                { "M/d/yy", "3/15/23" },
+        };
+    }
+
+    @Test(dataProvider = "datePatterns")
+    public void exportDateWithFormatPattern(String pattern, String expected) throws IOException {
+        Locale original = Locale.getDefault();
+        Locale.setDefault(Locale.US);
+        try {
+            createDateGrid(project, 1);
+            setTemplate("{{toString(cells.column0.value, \"" + pattern + "\")}}");
+
+            SUT.export(project, options, engine, writer);
+
+            Assert.assertEquals(writer.toString(), expected);
+        } finally {
+            Locale.setDefault(original);
+        }
+    }
+
+    @Test
+    public void exportDateOnlyWithToDate() throws IOException {
+        createDateGrid(project, 1);
+        setTemplate("{{toString(cells.column0.value, \"yyyy-MM-dd\")}}|{{toString(cells.column0.value, \"HH:mm:ss\")}}");
+
+        SUT.export(project, options, engine, writer);
+
+        Assert.assertEquals(writer.toString(), "2023-03-15|13:45:30");
+    }
+
     // helper methods
 
     protected void CreateColumns(int noOfColumns) {
@@ -294,4 +353,5 @@ public class TemplatingExporterTests extends RefineTest {
             project.rows.add(row);
         }
     }
+
 }

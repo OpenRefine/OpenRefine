@@ -39,8 +39,8 @@ import java.net.URISyntaxException;
 import java.text.DateFormat;
 import java.text.SimpleDateFormat;
 import java.time.OffsetDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -276,6 +276,18 @@ abstract public class CustomizableTabularExporterUtilities {
 
         @JsonProperty("name")
         String columnName;
+
+        // Jackson doesn't use the superclass creator, so the formatter would otherwise be set up before
+        // the date settings were deserialized
+        @JsonCreator
+        ColumnOptions(
+                @JsonProperty("name") String columnName,
+                @JsonProperty("reconSettings") ReconSettings reconSettings,
+                @JsonProperty("dateSettings") DateSettings dateSettings,
+                @JsonProperty("nullValueToEmptyStr") boolean includeNullFieldValue) {
+            super(reconSettings, dateSettings, includeNullFieldValue);
+            this.columnName = columnName;
+        }
     }
 
     static public class CellFormatter {
@@ -306,6 +318,7 @@ abstract public class CustomizableTabularExporterUtilities {
             if (dateSettings != null) {
                 date = dateSettings;
             }
+            this.includeNullFieldValue = includeNullFieldValue;
             setup();
         }
 
@@ -392,7 +405,7 @@ abstract public class CustomizableTabularExporterUtilities {
                                 }
                             }
                         } else if (value instanceof OffsetDateTime) {
-                            text = ((OffsetDateTime) value).format(DateTimeFormatter.ISO_INSTANT);
+                            text = dateFormatter.format(Date.from(((OffsetDateTime) value).toInstant()));
                         } else {
                             text = value.toString();
                         }
