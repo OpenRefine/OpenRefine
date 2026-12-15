@@ -167,8 +167,10 @@ public class ReconMarkNewTopicsOperation extends EngineDependentMassCellOperatio
 
             int cellIndex;
             List<CellChange> cellChanges;
-            Map<String, Recon> sharedRecons = new HashMap<String, Recon>();
+            Map<String, SharedNewReconBuilder> sharedRecons = new HashMap<>();
             long historyEntryID;
+            boolean hasExplicitConfig = column.getReconConfig() != null
+                    || _service != null || _identifierSpace != null || _schemaSpace != null;
 
             public RowVisitor init(int cellIndex, List<CellChange> cellChanges, long historyEntryID) {
                 this.cellIndex = cellIndex;
@@ -184,7 +186,9 @@ public class ReconMarkNewTopicsOperation extends EngineDependentMassCellOperatio
 
             @Override
             public void end(Project project) {
-                // nothing to do
+                for (SharedNewReconBuilder builder : sharedRecons.values()) {
+                    builder.finish();
+                }
             }
 
             private Recon createNewRecon() {
@@ -198,17 +202,10 @@ public class ReconMarkNewTopicsOperation extends EngineDependentMassCellOperatio
                     Recon recon = null;
                     if (_shareNewTopics) {
                         String s = cell.value == null ? "" : cell.value.toString();
-                        if (sharedRecons.containsKey(s)) {
-                            recon = sharedRecons.get(s);
-                            recon.judgmentBatchSize++;
-                        } else {
-                            recon = createNewRecon();
-                            recon.judgment = Judgment.New;
-                            recon.judgmentBatchSize = 1;
-                            recon.judgmentAction = "mass";
-
-                            sharedRecons.put(s, recon);
-                        }
+                        SharedNewReconBuilder builder = sharedRecons.computeIfAbsent(
+                                s,
+                                key -> new SharedNewReconBuilder(createNewRecon(), "mass", !hasExplicitConfig));
+                        recon = builder.addCellRecon(cell.recon);
                     } else {
                         recon = cell.recon == null ? createNewRecon() : cell.recon.dup(historyEntryID);
                         recon.match = null;
