@@ -114,6 +114,19 @@ public class FunctionTests extends GrelTestBase {
     }
 
     @Test
+    public void testQuotient() {
+        // Positive results were already correct before #8137's fix.
+        Assert.assertEquals(invoke("quotient", 9, 2), Double.valueOf(4));
+        Assert.assertEquals(invoke("quotient", -9, -2), Double.valueOf(4));
+        // Truncation toward zero, not Math.floor's round toward negative infinity.
+        Assert.assertEquals(invoke("quotient", -9, 2), Double.valueOf(-4));
+        Assert.assertEquals(invoke("quotient", 9, -2), Double.valueOf(-4));
+        // A negative division that truncates to zero must read as 0, not -0.
+        Assert.assertEquals(invoke("quotient", -1, 3), Double.valueOf(0));
+        Assert.assertEquals(invoke("quotient", -1, 3).toString(), "0.0");
+    }
+
+    @Test
     void testZeroArgs() {
         Set<String> valid0args = new HashSet<>(Arrays.asList("now", "random", "randomNumber")); // valid 0-arg returns
         // datetype - add random as a

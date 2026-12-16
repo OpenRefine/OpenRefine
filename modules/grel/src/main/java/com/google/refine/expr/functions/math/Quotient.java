@@ -47,7 +47,14 @@ public class Quotient implements Function {
     public Object call(Properties bindings, Object[] args) {
         if (args.length == 2 && args[0] instanceof Number
                 && args[1] instanceof Number) {
-            return Math.floor((((Number) args[0]).doubleValue() / ((Number) args[1]).doubleValue()));
+            double division = ((Number) args[0]).doubleValue() / ((Number) args[1]).doubleValue();
+            // Truncate toward zero, as documented ("truncated, not rounded"), instead of
+            // Math.floor's round-toward-negative-infinity, which is off by one for a
+            // negative result (e.g. quotient(-9, 2) must be -4, not -5).
+            double truncated = division < 0 ? Math.ceil(division) : Math.floor(division);
+            // Avoid reporting -0.0 for a negative division that truncates to zero (e.g.
+            // quotient(-1, 3)); the user-facing result should read as 0, not -0.
+            return truncated == 0 ? 0d : truncated;
         }
         return new EvalError(EvalErrorMessage.expects_two_numbers(ControlFunctionRegistry.getFunctionName(this)));
     }
