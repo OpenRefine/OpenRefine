@@ -43,6 +43,8 @@ import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
@@ -172,22 +174,22 @@ public class FileHistoryEntryManager implements HistoryEntryManager {
      * @return the names of the classes referenced by the project's history which cannot be found
      */
     public static List<String> findMissingChangeClasses(File projectDir) {
-        List<String> missingClasses = new ArrayList<>();
+        Set<String> missingClasses = new TreeSet<>();
         File historyDir = new File(projectDir, HISTORY_DIR);
         File[] changeFiles = historyDir.listFiles((dir, name) -> name.endsWith(".change.zip"));
         if (changeFiles == null) {
-            return missingClasses;
+            return List.of();
         }
 
         for (File changeFile : changeFiles) {
             for (String className : readChangeClassNames(changeFile)) {
-                if (!isClassAvailable(className) && !missingClasses.contains(className)) {
+                if (!missingClasses.contains(className) && !isClassAvailable(className)) {
                     missingClasses.add(className);
                 }
             }
         }
 
-        return missingClasses;
+        return new ArrayList<>(missingClasses);
     }
 
     /**

@@ -51,9 +51,11 @@ public class FileHistoryEntryManagerTests extends RefineTest {
 
         writeChangeFile(new File(historyDir, "1.change.zip"), Change.class.getName());
         writeChangeFile(new File(historyDir, "2.change.zip"), "org.example.extension.MissingChange");
+        writeChangeFile(new File(historyDir, "3.change.zip"), "org.example.extension.AnotherChange");
+        writeChangeFile(new File(historyDir, "4.change.zip"), "org.example.extension.MissingChange");
 
         List<String> missingClasses = FileHistoryEntryManager.findMissingChangeClasses(projectDir);
-        Assert.assertEquals(missingClasses, List.of("org.example.extension.MissingChange"));
+        Assert.assertEquals(missingClasses, List.of("org.example.extension.AnotherChange", "org.example.extension.MissingChange"));
     }
 
     @Test

@@ -94,8 +94,10 @@ public class ImportProjectCommand extends Command {
 
                 StringBuilder redirectUrl = new StringBuilder(request.getContextPath() + "/project?project=" + projectID);
 
-                List<String> missingClasses = FileHistoryEntryManager.findMissingChangeClasses(
-                        ((FileProjectManager) ProjectManager.singleton).getProjectDir(projectID));
+                List<String> missingClasses = ProjectManager.singleton instanceof FileProjectManager
+                        ? FileHistoryEntryManager.findMissingChangeClasses(
+                                ((FileProjectManager) ProjectManager.singleton).getProjectDir(projectID))
+                        : List.of();
                 if (!missingClasses.isEmpty()) {
                     logger.warn(
                             "Imported project {} depends on classes which are not available on this instance of OpenRefine "
