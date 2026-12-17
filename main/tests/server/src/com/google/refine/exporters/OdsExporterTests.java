@@ -124,6 +124,28 @@ public class OdsExporterTests extends RefineTest {
         Assert.assertEquals(odfTab.getRowByIndex(1).getCellByIndex(0).getStringValue(), "row0cell0");
     }
 
+    @Test
+    public void exportOdsWithEmptyCellsAndMoreThanDefaultColumns() throws Exception {
+        CreateGrid(2, 7);
+        project.rows.get(0).cells.set(2, null);
+        project.rows.get(1).cells.set(0, new Cell(42L, null));
+        project.rows.get(1).cells.set(6, new Cell(true, null));
+
+        SUT.export(project, options, engine, stream);
+
+        OdfDocument odfDoc = OdfDocument.loadDocument(new ByteArrayInputStream(stream.toByteArray()));
+        Assert.assertEquals(odfDoc.getTableList().size(), 1);
+        OdfTable odfTab = odfDoc.getTableList().get(0);
+        Assert.assertEquals(odfTab.getRowCount(), 3);
+        Assert.assertEquals(odfTab.getColumnCount(), 7);
+        Assert.assertEquals(odfTab.getRowByIndex(0).getCellByIndex(6).getStringValue(), "column6");
+        Assert.assertEquals(odfTab.getRowByIndex(1).getCellByIndex(1).getStringValue(), "row0cell1");
+        Assert.assertEquals(odfTab.getRowByIndex(1).getCellByIndex(2).getValueType(), null);
+        Assert.assertEquals(odfTab.getRowByIndex(2).getCellByIndex(0).getDoubleValue(), 42.0);
+        Assert.assertEquals(odfTab.getRowByIndex(2).getCellByIndex(1).getStringValue(), "row1cell1");
+        Assert.assertTrue(odfTab.getRowByIndex(2).getCellByIndex(6).getBooleanValue());
+    }
+
     protected void CreateColumns(int noOfColumns) {
         for (int i = 0; i < noOfColumns; i++) {
             try {
