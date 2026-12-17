@@ -71,7 +71,7 @@ public class OdsExporter implements StreamExporter {
             throw new IOException("Failed to create spreadsheet", e);
         }
 
-        TabularSerializer serializer = new TabularSerializer() {
+        var serializer = new TabularSerializer() {
 
             OdfTable table;
             // Single-row table in which each row is filled in. odfdom's cell setters walk all the rows of the
@@ -100,7 +100,6 @@ public class OdsExporter implements StreamExporter {
 
             @Override
             public void endFile() {
-                rowBuilder.remove();
             }
 
             @Override
@@ -150,6 +149,7 @@ public class OdsExporter implements StreamExporter {
 
         CustomizableTabularExporterUtilities.exportRows(
                 project, engine, params, serializer);
+        serializer.rowBuilder.remove();
 
         try {
             odfDoc.save(outputStream);

@@ -34,6 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 package com.google.refine.exporters;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -144,6 +145,21 @@ public class OdsExporterTests extends RefineTest {
         Assert.assertEquals(odfTab.getRowByIndex(2).getCellByIndex(0).getDoubleValue(), 42.0);
         Assert.assertEquals(odfTab.getRowByIndex(2).getCellByIndex(1).getStringValue(), "row1cell1");
         Assert.assertTrue(odfTab.getRowByIndex(2).getCellByIndex(6).getBooleanValue());
+    }
+
+    @Test
+    public void exportFailureInStartFileIsNotMasked() {
+        CreateGrid(2, 2);
+        ProjectManager projectManager = mock(ProjectManager.class);
+        when(projectManager.getProjectMetadata(project.id)).thenThrow(new IllegalStateException("metadata unavailable"));
+        ProjectManager stub = ProjectManager.singleton;
+        ProjectManager.singleton = projectManager;
+        try {
+            IllegalStateException e = Assert.expectThrows(IllegalStateException.class, () -> SUT.export(project, options, engine, stream));
+            Assert.assertEquals(e.getMessage(), "metadata unavailable");
+        } finally {
+            ProjectManager.singleton = stub;
+        }
     }
 
     protected void CreateColumns(int noOfColumns) {
