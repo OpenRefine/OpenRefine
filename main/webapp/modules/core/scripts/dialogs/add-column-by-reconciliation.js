@@ -301,7 +301,9 @@ ExtendReconciledDataPreviewDialog.prototype._renderPreview = function(data) {
       var td = tr.insertCell(tr.cells.length);
       var cell = row[c];
       if (cell !== null) {
-        if ($.isPlainObject(cell)) {
+        if ($.isPlainObject(cell) && cell.type === "error") {
+          $('<span>').addClass("data-table-error").text(cell.message).appendTo(td);
+        } else if ($.isPlainObject(cell)) {
           var service = self._serviceMetadata;
           var href = (service.view && service.view.url) ?
             encodeURI(service.view.url.replace("{{id}}", cell.id)) :
