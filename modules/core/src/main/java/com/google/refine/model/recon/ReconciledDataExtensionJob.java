@@ -44,9 +44,11 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
@@ -58,6 +60,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 
+import com.google.refine.expr.EvalError;
 import com.google.refine.model.ReconCandidate;
 import com.google.refine.model.ReconType;
 import com.google.refine.util.HttpClient;
@@ -148,16 +151,64 @@ public class ReconciledDataExtensionJob {
         }
     }
 
+    /**
+     * Entity identifiers in a Wikibase instance (items, properties, lexemes, forms, senses, media info).
+     */
+    private static final Pattern WIKIBASE_ENTITY_ID = Pattern.compile("[A-Z][1-9][0-9]*(-[A-Z][1-9][0-9]*)?");
+
     final public DataExtensionConfig extension;
     final public String endpoint;
+    final public String identifierSpace;
     final public List<ColumnInfo> columns = new ArrayList<ColumnInfo>();
 
     // not final: initialized lazily
     private static HttpClient httpClient = null;
 
     public ReconciledDataExtensionJob(DataExtensionConfig obj, String endpoint) {
+        this(obj, endpoint, null);
+    }
+
+    /**
+     * @param obj
+     *            the properties to fetch
+     * @param endpoint
+     *            the URL of the reconciliation service
+     * @param identifierSpace
+     *            the identifier space of the reconciled column, used to validate identifiers before they are sent to
+     *            the service. Can be null.
+     */
+    public ReconciledDataExtensionJob(DataExtensionConfig obj, String endpoint, String identifierSpace) {
         this.extension = obj;
         this.endpoint = endpoint;
+        this.identifierSpace = identifierSpace;
+    }
+
+    /**
+     * Checks that an identifier can be sent to the reconciliation service. Services generally return no values for
+     * identifiers they do not know, which looks the same as an entity without values for the requested properties, so
+     * malformed identifiers are caught here instead.
+     *
+     * @param id
+     *            the identifier to check
+     * @param identifierSpace
+     *            the identifier space of the reconciliation service, or null if unknown
+     * @return true if the identifier looks valid
+     */
+    public static boolean isValidIdentifier(String id, String identifierSpace) {
+        if (id == null || id.isBlank() || !id.equals(id.strip())) {
+            return false;
+        }
+        if (id.chars().anyMatch(Character::isISOControl)) {
+            return false;
+        }
+        if (isWikibaseIdentifierSpace(identifierSpace)) {
+            return WIKIBASE_ENTITY_ID.matcher(id).matches();
+        }
+        return true;
+    }
+
+    protected static boolean isWikibaseIdentifierSpace(String identifierSpace) {
+        return identifierSpace != null && identifierSpace.endsWith("/entity/");
     }
 
     /*
@@ -168,6 +219,34 @@ public class ReconciledDataExtensionJob {
      * OpenRefine.
      */
     public Map<String, ReconciledDataExtensionJob.DataExtension> extend(
+            Set<String> ids,
+            Map<String, ReconCandidate> reconCandidateMap) throws Exception {
+        Set<String> validIds = new LinkedHashSet<>();
+        Set<String> invalidIds = new LinkedHashSet<>();
+        for (String id : ids) {
+            if (id == null) {
+                continue;
+            } else if (isValidIdentifier(id, identifierSpace)) {
+                validIds.add(id);
+            } else {
+                invalidIds.add(id);
+            }
+        }
+
+        Map<String, ReconciledDataExtensionJob.DataExtension> map = new HashMap<String, ReconciledDataExtensionJob.DataExtension>();
+        // the column metadata comes with the response, so we still need a query if we do not have it yet
+        if (!validIds.isEmpty() || columns.isEmpty()) {
+            map.putAll(fetchExtensions(validIds, reconCandidateMap));
+        }
+
+        for (String id : invalidIds) {
+            map.put(id, invalidIdentifierExtension(id));
+        }
+
+        return map;
+    }
+
+    private Map<String, ReconciledDataExtensionJob.DataExtension> fetchExtensions(
             Set<String> ids,
             Map<String, ReconCandidate> reconCandidateMap) throws Exception {
         StringWriter writer = new StringWriter();
@@ -204,6 +283,18 @@ public class ReconciledDataExtensionJob {
         }
 
         return map;
+    }
+
+    /**
+     * Builds the extension stored for an identifier which was not sent to the service: one row with a warning in each
+     * new column, so that the problem is visible instead of leaving the columns blank.
+     */
+    protected ReconciledDataExtensionJob.DataExtension invalidIdentifierExtension(String id) {
+        Object[] row = new Object[columns.size()];
+        for (int i = 0; i < row.length; i++) {
+            row[i] = new EvalError("Invalid identifier: \"" + id + "\"");
+        }
+        return new DataExtension(new Object[][] { row });
     }
 
     static protected String postExtendQuery(String endpoint, String query) throws IOException {
