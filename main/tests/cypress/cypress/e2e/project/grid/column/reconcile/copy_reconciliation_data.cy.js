@@ -20,8 +20,23 @@ describe('Copy reconciliation data', () => {
 
     cy.columnActionClick('species', ['Reconcile', 'Copy reconciliation data']);
 
-    // check the dialog, enter a new column name "id_column"
-    cy.get('.dialog-container .dialog-header').should('to.contain', 'Copy recon judgments from column species');
+    cy.get('.dialog-container .dialog-header').should('have.text', 'Copy recon judgments from column species');
+    cy.cancelDialogPanel();
+
+    // A translation can place the source column anywhere in the heading.
+    cy.window().then((win) => {
+      const i18n = win.$.i18n();
+      return i18n.load(
+        { 'core-views/copy-recon-judg': '$1 is the source of the reconciliation judgments' },
+        i18n.locale
+      );
+    });
+    cy.columnActionClick('species', ['Reconcile', 'Copy reconciliation data']);
+    cy.get('.dialog-container .dialog-header').should(
+      'have.text',
+      'species is the source of the reconciliation judgments'
+    );
+
     cy.get('.dialog-container select[bind="toColumnSelect"]').select('duplicated_column');
 
     cy.get('.dialog-container .dialog-footer button').contains('Copy').click();
