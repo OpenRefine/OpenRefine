@@ -34,6 +34,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 package com.google.refine.exporters;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -122,6 +123,43 @@ public class OdsExporterTests extends RefineTest {
         Assert.assertEquals(odfTab.getTableName(), "ods exporter test project");
         Assert.assertEquals(odfTab.getRowCount(), 3); // first row is header
         Assert.assertEquals(odfTab.getRowByIndex(1).getCellByIndex(0).getStringValue(), "row0cell0");
+    }
+
+    @Test
+    public void exportOdsWithEmptyCellsAndMoreThanDefaultColumns() throws Exception {
+        CreateGrid(2, 7);
+        project.rows.get(0).cells.set(2, null);
+        project.rows.get(1).cells.set(0, new Cell(42L, null));
+        project.rows.get(1).cells.set(6, new Cell(true, null));
+
+        SUT.export(project, options, engine, stream);
+
+        OdfDocument odfDoc = OdfDocument.loadDocument(new ByteArrayInputStream(stream.toByteArray()));
+        Assert.assertEquals(odfDoc.getTableList().size(), 1);
+        OdfTable odfTab = odfDoc.getTableList().get(0);
+        Assert.assertEquals(odfTab.getRowCount(), 3);
+        Assert.assertEquals(odfTab.getColumnCount(), 7);
+        Assert.assertEquals(odfTab.getRowByIndex(0).getCellByIndex(6).getStringValue(), "column6");
+        Assert.assertEquals(odfTab.getRowByIndex(1).getCellByIndex(1).getStringValue(), "row0cell1");
+        Assert.assertEquals(odfTab.getRowByIndex(1).getCellByIndex(2).getValueType(), null);
+        Assert.assertEquals(odfTab.getRowByIndex(2).getCellByIndex(0).getDoubleValue(), 42.0);
+        Assert.assertEquals(odfTab.getRowByIndex(2).getCellByIndex(1).getStringValue(), "row1cell1");
+        Assert.assertTrue(odfTab.getRowByIndex(2).getCellByIndex(6).getBooleanValue());
+    }
+
+    @Test
+    public void exportFailureInStartFileIsNotMasked() {
+        CreateGrid(2, 2);
+        ProjectManager projectManager = mock(ProjectManager.class);
+        when(projectManager.getProjectMetadata(project.id)).thenThrow(new IllegalStateException("metadata unavailable"));
+        ProjectManager stub = ProjectManager.singleton;
+        ProjectManager.singleton = projectManager;
+        try {
+            IllegalStateException e = Assert.expectThrows(IllegalStateException.class, () -> SUT.export(project, options, engine, stream));
+            Assert.assertEquals(e.getMessage(), "metadata unavailable");
+        } finally {
+            ProjectManager.singleton = stub;
+        }
     }
 
     protected void CreateColumns(int noOfColumns) {

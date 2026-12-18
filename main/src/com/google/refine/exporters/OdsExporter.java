@@ -44,6 +44,9 @@ import org.odftoolkit.odfdom.doc.OdfSpreadsheetDocument;
 import org.odftoolkit.odfdom.doc.table.OdfTable;
 import org.odftoolkit.odfdom.doc.table.OdfTableCell;
 import org.odftoolkit.odfdom.doc.table.OdfTableRow;
+import org.odftoolkit.odfdom.dom.element.table.TableTableElement;
+import org.odftoolkit.odfdom.dom.element.table.TableTableRowElement;
+import org.w3c.dom.Node;
 
 import com.google.refine.ProjectManager;
 import com.google.refine.browsing.Engine;
@@ -68,11 +71,13 @@ public class OdsExporter implements StreamExporter {
             throw new IOException("Failed to create spreadsheet", e);
         }
 
-        TabularSerializer serializer = new TabularSerializer() {
+        var serializer = new TabularSerializer() {
 
             OdfTable table;
-            // int rowCount = 0;
-            int rowBeforeHeader = 0;
+            // Single-row table in which each row is filled in. odfdom's cell setters walk all the rows of the
+            // table they belong to, which makes filling in a row of a large table linear in its size.
+            OdfTable rowBuilder;
+            boolean firstRow = true;
 
             @Override
             public void startFile(JsonNode options) {
@@ -90,7 +95,7 @@ public class OdsExporter implements StreamExporter {
                 odfDoc.getTableList().stream()
                         .filter(table -> !table.getTableName().equals(tableName))
                         .forEach(OdfTable::remove);
-                rowBeforeHeader = table.getRowCount();
+                rowBuilder = OdfTable.newTable(odfDoc, 1, table.getColumnCount());
             }
 
             @Override
@@ -99,8 +104,22 @@ public class OdsExporter implements StreamExporter {
 
             @Override
             public void addRow(List<CellData> cells, boolean isHeader) {
-                OdfTableRow r = table.appendRow();
-                // rowCount++;
+                TableTableElement tableElement = table.getOdfElement();
+                if (firstRow) {
+                    firstRow = false;
+                    // make room for all the columns, then drop the empty rows which come with a new table
+                    while (table.getColumnCount() < cells.size()) {
+                        table.appendColumn();
+                    }
+                    for (Node child = tableElement.getFirstChild(); child != null;) {
+                        Node next = child.getNextSibling();
+                        if (child instanceof TableTableRowElement) {
+                            tableElement.removeChild(child);
+                        }
+                        child = next;
+                    }
+                }
+                OdfTableRow r = rowBuilder.appendRow();
 
                 for (int i = 0; i < cells.size(); i++) {
                     OdfTableCell c = r.getCellByIndex(i); // implicitly creates cell
@@ -124,16 +143,13 @@ public class OdsExporter implements StreamExporter {
                         }
                     }
                 }
-                if (rowBeforeHeader != 0) { // avoid the api change the default values again
-                    int nowRows = table.getRowCount();
-                    table.removeRowsByIndex(0, rowBeforeHeader);
-                    rowBeforeHeader -= nowRows - table.getRowCount();
-                }
+                tableElement.appendChild(r.getOdfElement());
             }
         };
 
         CustomizableTabularExporterUtilities.exportRows(
                 project, engine, params, serializer);
+        serializer.rowBuilder.remove();
 
         try {
             odfDoc.save(outputStream);
