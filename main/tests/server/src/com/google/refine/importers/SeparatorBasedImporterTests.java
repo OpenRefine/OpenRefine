@@ -247,6 +247,27 @@ public class SeparatorBasedImporterTests extends ImporterTest {
     }
 
     @Test(dataProvider = "CSV-TSV-AutoDetermine")
+    public void trimStringsTreatsWhitespaceOnlyCellsAsBlank(String sep) {
+        String inputSeparator = sep == null ? "\t" : sep;
+        String input = "data1" + inputSeparator + "data2\n"
+                + "  " + inputSeparator + "  \n"
+                + "data3" + inputSeparator + "  ";
+
+        prepareOptions(sep, -1, 0, 0, 0, false, false, true);
+        whenGetBooleanOption("storeBlankRows", options, false);
+        whenGetBooleanOption("storeBlankCellsAsNulls", options, true);
+        parseOneFile(SUT, new StringReader(input));
+
+        Project expectedProject = createProject(
+                new String[] { numberedColumn(1), numberedColumn(2) },
+                new Serializable[][] {
+                        { "data1", "data2" },
+                        { "data3", null },
+                });
+        assertProjectEquals(project, expectedProject);
+    }
+
+    @Test(dataProvider = "CSV-TSV-AutoDetermine")
     public void readCanAddNull(String sep) {
         // create input to test with
         String inputSeparator = sep == null ? "\t" : sep;

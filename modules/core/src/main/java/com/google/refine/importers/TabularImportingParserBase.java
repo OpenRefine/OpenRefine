@@ -182,15 +182,15 @@ abstract public class TabularImportingParserBase extends ImportingParserBase {
                             int cellIndex = column.getCellIndex();
 
                             Object value = cells.get(c);
+                            if (trimStrings && value instanceof String) {
+                                value = CharMatcher.whitespace().trimFrom((String) value);
+                            }
                             if (value instanceof Cell) {
                                 row.setCell(cellIndex, (Cell) value);
                                 rowHasData = true;
                             } else if (ExpressionUtils.isNonBlankData(value)) {
                                 Serializable storedValue;
                                 if (value instanceof String) {
-                                    if (trimStrings) {
-                                        value = CharMatcher.whitespace().trimFrom(((String) value));
-                                    }
                                     storedValue = guessCellValueTypes ? ImporterUtilities.parseCellValue((String) value) : (String) value;
 
                                 } else {
