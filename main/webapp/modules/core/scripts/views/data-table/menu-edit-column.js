@@ -50,6 +50,34 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
 	  };
 	  
   var doAddColumn = function() {
+    if (theProject.rowModel.filtered === theProject.rowModel.total) {
+      showAddColumnDialog();
+      return;
+    }
+
+    var frame = $(DOM.loadHTML("core", "scripts/views/data-table/warn-of-active-facets.html"));
+    var elmts = DOM.bind(frame);
+    elmts.dialogHeader.text($.i18n('core-views/add-based-col'));
+    elmts.warning.text($.i18n(theProject.rowModel.mode === "row-based" ?
+        'core-views/add-column-filtered-rows' : 'core-views/add-column-filtered-records'));
+    elmts.keepButton.text($.i18n('core-views/keep-filters'));
+    elmts.resetButton.text($.i18n('core-views/reset-filters'));
+    elmts.cancelButton.text($.i18n('core-buttons/cancel'));
+
+    var level = DialogSystem.showDialog(frame);
+    var dismiss = function() { DialogSystem.dismissUntil(level - 1); };
+    elmts.cancelButton.on('click', dismiss);
+    elmts.keepButton.on('click', function() {
+      dismiss();
+      showAddColumnDialog();
+    });
+    elmts.resetButton.on('click', function() {
+      dismiss();
+      ui.browsingEngine.reset(showAddColumnDialog);
+    });
+  };
+
+  var showAddColumnDialog = function() {
     var frame = $(
         DOM.loadHTML("core", "scripts/views/data-table/add-column-dialog.html")
         .replace("$EXPRESSION_PREVIEW_WIDGET$", ExpressionPreviewDialog.generateWidgetHtml()));
