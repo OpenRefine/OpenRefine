@@ -48,8 +48,8 @@ public class Mod implements Function {
         if (args.length == 2 &&
                 args[0] instanceof Number &&
                 args[1] instanceof Number) {
-            int a = ((Number) args[0]).intValue();
-            int b = ((Number) args[1]).intValue();
+            long a = ((Number) args[0]).longValue();
+            long b = ((Number) args[1]).longValue();
 
             return a % b;
         }
