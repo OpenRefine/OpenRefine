@@ -137,7 +137,7 @@ public class Range implements Function {
 
         // Check for valid negative integer argument
         if (range != null && range instanceof Double && (Double) range % 1 == 0) {
-            range = ((Double) range).intValue();
+            rangeEnd = ((Double) range).intValue();
             return createRange(DEFAULT_START, rangeEnd, DEFAULT_STEP);
         }
 
