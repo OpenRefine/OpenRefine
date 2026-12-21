@@ -222,7 +222,7 @@ class RangeFacet extends Facet {
     if (this._selectNonNumeric) nonNumericCheck.prop('checked', true);
 
     var nonNumericLabel = $('<label>').attr("for", facet_id + "-non-numeric").appendTo(nonNumericDiv);    
-    $('<span>').text("Non-numeric ").addClass("facet-range-choice-label").appendTo(nonNumericLabel);
+    $('<span>').text($.i18n('core-facets/non-numeric')+" ").addClass("facet-range-choice-label").appendTo(nonNumericLabel);
     $('<div>').text(this._nonNumericCount).addClass("facet-range-choice-count").appendTo(nonNumericLabel);
 
     if (this._baseNonNumericCount === 0) nonNumericCheck.prop('checked', false);
@@ -237,7 +237,7 @@ class RangeFacet extends Facet {
     if (this._selectBlank) blankCheck.prop('checked', true);
 
     var blankLabel = $('<label>').attr("for", facet_id + "-blank").appendTo(blankDiv);    
-    $('<span>').text("Blank ").addClass("facet-range-choice-label").appendTo(blankLabel);
+    $('<span>').text($.i18n('core-facets/blank')+" ").addClass("facet-range-choice-label").appendTo(blankLabel);
     $('<div>').text(this._blankCount).addClass("facet-range-choice-count").appendTo(blankLabel);
 
     if (this._baseBlankCount === 0) blankCheck.prop('checked', false);
@@ -252,7 +252,7 @@ class RangeFacet extends Facet {
     if (this._selectError) errorCheck.prop('checked', true);
 
     var errorLabel = $('<label>').attr("for", facet_id + "-error").appendTo(errorDiv);    
-    $('<span>').text("Error ").addClass("facet-range-choice-label").appendTo(errorLabel);
+    $('<span>').text($.i18n('core-facets/error')+" ").addClass("facet-range-choice-label").appendTo(errorLabel);
     $('<div>').text(this._errorCount).addClass("facet-range-choice-count").appendTo(errorLabel);
 
     if (this._baseErrorCount === 0) errorCheck.prop("checked", false);
