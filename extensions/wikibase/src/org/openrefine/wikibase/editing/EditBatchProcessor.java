@@ -235,8 +235,10 @@ public class EditBatchProcessor {
 
                     if (fullMediaInfoUpdate.isOverridingWikitext() && fullMediaInfoUpdate.getWikitext() != null) {
                         long pageId = Long.parseLong(fullMediaInfoUpdate.getEntityId().getId().substring(1));
-                        long revisionId = mediaFileUtils.editPage(pageId, fullMediaInfoUpdate.getWikitext(), summary, tags);
-                        lastRevisionId = OptionalLong.of(revisionId);
+                        OptionalLong revisionId = mediaFileUtils.editPage(pageId, fullMediaInfoUpdate.getWikitext(), summary, tags);
+                        if (revisionId.isPresent()) {
+                            lastRevisionId = revisionId;
+                        }
                     } else {
                         // manually purge the wikitext page associated with this mediainfo
                         mediaFileUtils.purgePage(Long.parseLong(entityUpdate.getEntityId().getId().substring(1)));

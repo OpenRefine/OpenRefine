@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -265,13 +266,14 @@ public class MediaFileUtils {
      *            the edit summary
      * @param tags
      *            any tags that should be applied to the edit
-     * @return the revision id created by the edit
+     * @return the new revision id, or empty if the wikitext did not change
      * @throws IOException
      *             if a network error happened
      * @throws MediaWikiApiErrorException
      *             if the editing failed for some reason, after a few retries
      */
-    public long editPage(long pageId, String wikitext, String summary, List<String> tags) throws IOException, MediaWikiApiErrorException {
+    public OptionalLong editPage(long pageId, String wikitext, String summary, List<String> tags)
+            throws IOException, MediaWikiApiErrorException {
         Map<String, String> parameters = new HashMap<>();
         parameters.put("action", "edit");
         parameters.put("tags", String.join("|", tags));
@@ -286,12 +288,14 @@ public class MediaFileUtils {
         MediaWikiApiErrorException lastException = null;
         while (retries > 0) {
             try {
-                JsonNode response = apiConnection.sendJsonRequest("POST", parameters);
-                if (response.has("edit") && response.get("edit").has("newrevid")) {
-                    return response.get("edit").get("newrevid").asLong(0L);
-                } else {
-                    throw new IllegalStateException("Could not find the revision id in MediaWiki's response");
+                JsonNode edit = apiConnection.sendJsonRequest("POST", parameters).path("edit");
+                if (edit.path("nochange").asBoolean()) {
+                    return OptionalLong.empty();
                 }
+                if (edit.has("newrevid")) {
+                    return OptionalLong.of(edit.get("newrevid").asLong(0L));
+                }
+                throw new IllegalStateException("Could not find the revision id in MediaWiki's response");
             } catch (MediaWikiApiErrorException e) {
                 lastException = e;
             }

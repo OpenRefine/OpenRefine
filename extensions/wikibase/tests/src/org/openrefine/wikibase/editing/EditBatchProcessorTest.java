@@ -41,6 +41,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.stream.Collectors;
 
 import org.testng.annotations.BeforeMethod;
@@ -456,6 +457,20 @@ public class EditBatchProcessorTest extends WikidataRefineTest {
 
     @Test
     public void testEditWikitext() throws MediaWikiApiErrorException, IOException, InterruptedException {
+        assertEquals(performWikitextEdit(successfulEditResponse).getLastRevisionId(), OptionalLong.of(371707L));
+    }
+
+    @Test
+    public void testUnchangedWikitextCompletesWithoutNewRevision()
+            throws MediaWikiApiErrorException, IOException, InterruptedException {
+        EditResult result = performWikitextEdit("""
+                {"edit":{"result":"Success","pageid":12345,"nochange":true}}
+                """);
+        assertEquals(result.getErrorCode(), null);
+        assertEquals(result.getLastRevisionId(), OptionalLong.empty());
+    }
+
+    private EditResult performWikitextEdit(String response) throws MediaWikiApiErrorException, IOException, InterruptedException {
         MediaInfoIdValue mid = Datamodel.makeWikimediaCommonsMediaInfoIdValue("M12345");
         MediaInfoEdit edit = new MediaInfoEditBuilder(mid).addWikitext("my new wikitext").setOverrideWikitext(true)
                 .addContributingRowId(123).build();
@@ -485,18 +500,20 @@ public class EditBatchProcessorTest extends WikidataRefineTest {
         editParams.put("token", csrfToken);
         editParams.put("bot", "true");
         when(connection.sendJsonRequest("POST", editParams))
-                .thenReturn(ParsingUtilities.mapper.readTree(successfulEditResponse));
+                .thenReturn(ParsingUtilities.mapper.readTree(response));
 
         // Run the processor
         EditBatchProcessor processor = new EditBatchProcessor(fetcher, editor, connection, batch, library, summary, maxlag, tags, 50,
                 60);
         assertEquals(0, processor.progress());
-        processor.performEdit();
+        EditResult result = processor.performEdit();
+        assertEquals(processor.remainingEdits(), 0);
 
         // sadly we cannot directly verify a method on the editor here since the editing of pages is not supported
         // there, but rather in our own MediaInfoUtils, so we resort to checking that the corresponding API call was
         // made at the connection level
         verify(connection, times(1)).sendJsonRequest("POST", editParams);
+        return result;
     }
 
     @Test
