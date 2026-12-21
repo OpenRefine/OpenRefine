@@ -253,9 +253,9 @@ public class MediaFileUtilsTest {
         // For this test, assume the CSRF token has already been fetched
         mediaFileUtils.fetchCsrfToken();
 
-        long revisionId = mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList());
+        var revisionId = mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList());
 
-        assertEquals(revisionId, 371707L);
+        assertEquals(revisionId.orElseThrow(), 371707L);
         // check the requests were done as expected
         InOrder inOrder = Mockito.inOrder(connection);
         Map<String, String> tokenParams = new HashMap<>();
@@ -480,7 +480,7 @@ public class MediaFileUtilsTest {
         mediaFileUtils.fetchCsrfToken();
 
         try {
-            long revisionId = mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList());
+            mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList());
         } catch (MediaWikiApiErrorException e) {
         }
         verify(connection, times(2)).sendJsonRequest("POST", uploadParams);
