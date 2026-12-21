@@ -74,10 +74,10 @@ public class DatePartTests extends GrelTestBase {
         Assert.assertEquals(invoke("datePart", source, "sec"), 44);
         Assert.assertEquals(invoke("datePart", source, "s"), 44);
 
-        // milliseconds
-        Assert.assertEquals(invoke("datePart", source, "milliseconds"), 789);
-        Assert.assertEquals(invoke("datePart", source, "ms"), 789);
-        Assert.assertEquals(invoke("datePart", source, "S"), 789);
+        // milliseconds (0.000789 s is 789 microseconds, so 0 whole milliseconds)
+        Assert.assertEquals(invoke("datePart", source, "milliseconds"), 0);
+        Assert.assertEquals(invoke("datePart", source, "ms"), 0);
+        Assert.assertEquals(invoke("datePart", source, "S"), 0);
 
         // nanos
         Assert.assertEquals(invoke("datePart", source, "nanos"), 789000);
@@ -107,6 +107,22 @@ public class DatePartTests extends GrelTestBase {
 
         // time
         Assert.assertEquals(invoke("datePart", source, "time"), 1525132544000l);
+    }
+
+    @Test
+    public void testOffsetDateTimeMillisecondsPart() {
+        // 123 ms, 456 µs and 789 ns past the second
+        OffsetDateTime source = OffsetDateTime.parse("20180430-23:55:44.123456789Z", formatter);
+
+        Assert.assertEquals(invoke("datePart", source, "milliseconds"), 123);
+        Assert.assertEquals(invoke("datePart", source, "ms"), 123);
+        Assert.assertEquals(invoke("datePart", source, "S"), 123);
+        Assert.assertEquals(invoke("datePart", source, "nanos"), 123456789);
+
+        // Must agree with the millisecond field of the equivalent Calendar
+        Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        calendar.setTimeInMillis(source.toInstant().toEpochMilli());
+        Assert.assertEquals(invoke("datePart", calendar, "milliseconds"), 123);
     }
 
     // Convert Date to Calendar
