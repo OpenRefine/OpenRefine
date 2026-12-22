@@ -41,6 +41,7 @@ import java.io.IOException;
 import java.io.Serializable;
 import java.io.StringReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
 
@@ -56,6 +57,7 @@ import org.testng.annotations.BeforeTest;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
+import com.google.refine.model.Column;
 import com.google.refine.model.Project;
 import com.google.refine.util.JSONUtilities;
 import com.google.refine.util.ParsingUtilities;
@@ -690,6 +692,63 @@ public class SeparatorBasedImporterTests extends ImporterTest {
         Assert.assertTrue(project.rows.stream().allMatch(row -> filename.equals(row.getCell(fileColumnIndex).value)));
     }
 
+    // ---------------------file name and archive columns------------------------
+
+    @Test
+    public void testSourceColumnsKeepDataColumnsWithSameName() throws IOException {
+        List<ObjectNode> fileRecords = new ArrayList<>();
+        fileRecords.addAll(prepareFileRecords("a.csv", "z.zip", List.of("Archive,File,x", "A1,F1,1")));
+        fileRecords.addAll(prepareFileRecords("b.csv", "z.zip", List.of("Archive,File,x", "A2,F2,2")));
+
+        parse(SUT, fileRecords, createSourceColumnOptions());
+
+        assertEquals(project.columnModel.getColumnNames(), List.of("Archive2", "File2", "Archive", "File", "x"));
+        assertEquals(project.columnModel.columns.get(1).getOriginalHeaderLabel(), "File2");
+        assertEquals(getRowValues(0), List.of("z.zip", "a.csv", "A1", "F1", "1"));
+        assertEquals(getRowValues(1), List.of("z.zip", "b.csv", "A2", "F2", "2"));
+    }
+
+    @Test
+    public void testFileSourceColumnKeepsDataColumnsFromLaterFiles() throws IOException {
+        List<ObjectNode> fileRecords = new ArrayList<>();
+        fileRecords.addAll(prepareFileRecords("a.csv", List.of("x", "1")));
+        fileRecords.addAll(prepareFileRecords("b.csv", List.of("File,x", "F2,2")));
+        fileRecords.addAll(prepareFileRecords("c.csv", List.of("File,File2,x", "F3,G3,3")));
+
+        parse(SUT, fileRecords, createSourceColumnOptions());
+
+        assertEquals(project.columnModel.getColumnNames(), List.of("File3", "x", "File", "File2"));
+        assertEquals(getRowValues(0), Arrays.asList("a.csv", "1", null, null));
+        assertEquals(getRowValues(1), Arrays.asList("b.csv", "2", "F2", null));
+        assertEquals(getRowValues(2), List.of("c.csv", "3", "F3", "G3"));
+    }
+
+    @Test
+    public void testSourceColumnsWhenArchiveFollowsPlainFile() throws IOException {
+        List<ObjectNode> fileRecords = new ArrayList<>();
+        fileRecords.addAll(prepareFileRecords("a.csv", List.of("x,y", "1,2")));
+        fileRecords.addAll(prepareFileRecords("b.csv", "z.zip", List.of("x,y", "3,4")));
+
+        parse(SUT, fileRecords, createSourceColumnOptions());
+
+        assertEquals(project.columnModel.getColumnNames(), List.of("Archive", "File", "x", "y"));
+        assertEquals(getRowValues(0), Arrays.asList(null, "a.csv", "1", "2"));
+        assertEquals(getRowValues(1), List.of("z.zip", "b.csv", "3", "4"));
+    }
+
+    @Test
+    public void testSourceColumnsWhenPlainFileFollowsArchive() throws IOException {
+        List<ObjectNode> fileRecords = new ArrayList<>();
+        fileRecords.addAll(prepareFileRecords("a.csv", "z.zip", List.of("x,y", "1,2")));
+        fileRecords.addAll(prepareFileRecords("b.csv", List.of("x,y", "3,4")));
+
+        parse(SUT, fileRecords, createSourceColumnOptions());
+
+        assertEquals(project.columnModel.getColumnNames(), List.of("Archive", "File", "x", "y"));
+        assertEquals(getRowValues(0), List.of("z.zip", "a.csv", "1", "2"));
+        assertEquals(getRowValues(1), Arrays.asList(null, "b.csv", "3", "4"));
+    }
+
     // ---------------------guess separators------------------------
 
     @Test
@@ -809,5 +868,26 @@ public class SeparatorBasedImporterTests extends ImporterTest {
         fileRecords.add(ParsingUtilities.evaluateJsonStringToObjectNode(
                 String.format("{\"fileName\": \"%s\", \"location\": \"%s\"}", filename, filename)));
         return fileRecords;
+    }
+
+    private List<ObjectNode> prepareFileRecords(String filename, String archiveFileName, List<String> lines) throws IOException {
+        List<ObjectNode> fileRecords = prepareFileRecords(filename, lines);
+        JSONUtilities.safePut(fileRecords.get(0), "archiveFileName", archiveFileName);
+        return fileRecords;
+    }
+
+    private ObjectNode createSourceColumnOptions() {
+        ObjectNode options = createOptions(",", -1, 0, 0, 1, false, true);
+        JSONUtilities.safePut(options, "includeFileSources", true);
+        JSONUtilities.safePut(options, "includeArchiveFileName", true);
+        return options;
+    }
+
+    private List<Object> getRowValues(int rowIndex) {
+        List<Object> values = new ArrayList<>();
+        for (Column column : project.columnModel.columns) {
+            values.add(project.rows.get(rowIndex).getCellValue(column.getCellIndex()));
+        }
+        return values;
     }
 }

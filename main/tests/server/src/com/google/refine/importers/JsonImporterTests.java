@@ -523,6 +523,27 @@ public class JsonImporterTests extends ImporterTest {
     }
 
     @Test
+    public void testDataColumnWithLeadingSpaceKeepsItsName() throws Exception {
+        final String FILE = "leading-space.json";
+        FileUtils.writeStringToFile(new File(job.getRawDataDir(), FILE), "{\" File\":\"my value\"}", "UTF-8");
+        List<ObjectNode> fileRecords = List.of(ParsingUtilities.evaluateJsonStringToObjectNode(
+                String.format("{\"location\": \"%s\",\"fileName\": \"%s\"}", FILE, FILE)));
+
+        ObjectNode options = SUT.createParserUIInitializationData(job, new LinkedList<>(), "text/json");
+        ArrayNode path = ParsingUtilities.mapper.createArrayNode();
+        JSONUtilities.append(path, JsonImporter.ANONYMOUS);
+        JSONUtilities.append(path, " File");
+        JSONUtilities.safePut(options, "recordPath", path);
+        JSONUtilities.safePut(options, "includeFileSources", true);
+
+        parse(SUT, fileRecords, options);
+
+        assertEquals(project.columnModel.getColumnNames(), List.of("File", " File"));
+        assertEquals(project.rows.get(0).getCellValue(0), FILE);
+        assertEquals(project.rows.get(0).getCellValue(1), "my value");
+    }
+
+    @Test
     public void testAddFileColumn() throws Exception {
         final String FILE = "json-sample-format-1.json";
         String filename = ClassLoader.getSystemResource(FILE).getPath();
