@@ -48,6 +48,7 @@ class ScatterplotFacet extends Facet {
     delete this._config.from_y;
     delete this._config.to_x;
     delete this._config.to_y;
+    delete this._config.invert;
     this._plotAreaSelector.setOptions({ hide : true });
     this._plotAreaSelector.update();
   };
@@ -86,7 +87,7 @@ class ScatterplotFacet extends Facet {
     var facet_id = container.attr("id");
 
     this._div.empty().show().html(
-      '<div class="facet-title">' +
+      '<div class="facet-title" bind="facetTitle">' +
         '<div class="grid-layout layout-tightest layout-full"><table role="presentation"><tr>' +
           '<td width="1%">' +
             '<a href="javascript:{}" title="'+$.i18n('core-facets/remove-facet')+'" class="facet-title-remove" bind="removeButton">&nbsp;</a>' +
@@ -96,6 +97,7 @@ class ScatterplotFacet extends Facet {
           '</td>' +
           '<td>' +
             '<a href="javascript:{}" class="facet-choice-link" bind="resetButton">'+$.i18n('core-facets/reset')+'</a>' +
+            '<a href="javascript:{}" class="facet-choice-link" bind="invertButton">'+$.i18n('core-facets/invert')+'</a>' +
             '<span bind="titleSpan"></span>' +
           '</td>' +
         '</tr></table></div>' +
@@ -144,6 +146,7 @@ class ScatterplotFacet extends Facet {
       self.reset();
       self._updateRest();
     });
+    this._elmts.invertButton.on('click',function() { self._invert(); });
 
     this._elmts.plotDiv.width(this._config.l + "px").height(this._config.l + "px");
     Refine.wrapCSRF(function(csrfToken) {
@@ -364,12 +367,36 @@ class ScatterplotFacet extends Facet {
     this._elmts.messageDiv.hide();
     this._elmts.plotDiv.show();
     this._elmts.statusDiv.show();
+    this._updateInvertUI();
 
     let self = this;
     Refine.wrapCSRF(function(csrfToken) {
       self._elmts.plotImg.attr("src", self._formulateCurrentImageUrl(csrfToken));
       self._elmts.exportPlotLink.attr("href", self._formulateExportImageUrl(csrfToken));
     });
+  };
+
+  _invert() {
+    if (this._config.invert) {
+      delete this._config.invert;
+    } else {
+      this._config.invert = true;
+    }
+    this._updateInvertUI();
+    this._updateRest();
+  };
+
+  _updateInvertUI() {
+    // inverting only makes sense when an area of the plot is selected
+    if (this.hasSelection()) {
+      this._elmts.invertButton.show();
+    } else {
+      this._elmts.invertButton.hide();
+    }
+
+    var invert = this._config.invert === true;
+    this._elmts.facetTitle.toggleClass("facet-title-inverted", invert);
+    this._elmts.invertButton.toggleClass("facet-mode-inverted", invert);
   };
 
   _updateRest() {

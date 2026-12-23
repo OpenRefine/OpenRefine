@@ -165,6 +165,10 @@ public class ScatterplotFacet implements Facet {
         @JsonProperty(TO_Y)
         protected double to_y = 1; // Default value 1 if missing
 
+        @JsonProperty(INVERT)
+        @JsonInclude(Include.NON_DEFAULT)
+        protected boolean invert = false; // if true, select the points outside the selection. Default value false
+
         // false if we're certain that all rows will match
         // and there isn't any filtering to do
         protected boolean isSelected() {
@@ -250,6 +254,7 @@ public class ScatterplotFacet implements Facet {
             newConfig.from_y = from_y;
             newConfig.to_x = to_x;
             newConfig.to_y = to_y;
+            newConfig.invert = invert;
             return newConfig;
         }
     }
@@ -295,6 +300,8 @@ public class ScatterplotFacet implements Facet {
     public static final String TO_Y = "to_y";
     public static final String FROM_Y = "from_y";
     public static final String ERROR_Y = "error_y";
+
+    public static final String INVERT = "invert";
 
     private static final boolean IMAGE_URI = false;
 
@@ -423,6 +430,12 @@ public class ScatterplotFacet implements Facet {
         return null;
     }
 
+    @JsonProperty(INVERT)
+    @JsonInclude(Include.NON_DEFAULT)
+    public boolean getInvert() {
+        return config.invert;
+    }
+
     public void initializeFromConfig(ScatterplotFacetConfig configuration, Project project) {
         config = configuration;
 
@@ -489,7 +502,9 @@ public class ScatterplotFacet implements Facet {
                 protected boolean checkValues(double x, double y) {
                     Point2D.Double p = new Point2D.Double(x, y);
                     p = translateCoordinates(p, min_x, max_x, min_y, max_y, config.dim_x, config.dim_y, config.size, t);
-                    return p.x >= from_x_pixels && p.x <= to_x_pixels && p.y >= from_y_pixels && p.y <= to_y_pixels;
+                    boolean inSelection = p.x >= from_x_pixels && p.x <= to_x_pixels && p.y >= from_y_pixels && p.y <= to_y_pixels;
+                    // rows which aren't plotted (blank, error or non-numeric values) never match, inverted or not
+                    return inSelection != config.invert;
                 };
             };
         } else {
