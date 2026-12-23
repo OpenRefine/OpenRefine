@@ -62,21 +62,26 @@ public class FactN implements Function {
     }
 
     /**
-     * Calculates the factorial of an integer, i, for a decreasing step of n. e.g. A double factorial would have a step
-     * of 2. Returns 1 for zero and negative integers.
+     * Calculates the factorial of an integer, i, for a decreasing positive step. e.g. A double factorial would have a
+     * step of 2. Returns 1 for 0 and 1. Throws {@link IllegalArgumentException} for negative {@code i} or non-positive
+     * {@code step}, and {@link ArithmeticException} on overflow.
      */
     public static long factorial(long i, long step) {
         if (i < 0) {
             throw new IllegalArgumentException("Can't compute the factorial of a negative number");
-        } else if (i <= 1) {
-            return 1;
-        } else {
-            long result = i * FactN.factorial(i - step, step);
-            if (result < 0) {
+        }
+        if (step <= 0) {
+            throw new IllegalArgumentException("Step must be a positive integer");
+        }
+        long result = 1;
+        for (long current = i; current > 1; current -= step) {
+            try {
+                result = Math.multiplyExact(result, current);
+            } catch (ArithmeticException e) {
                 throw new ArithmeticException("Integer overflow computing factorial");
             }
-            return result;
         }
+        return result;
     }
 
     @Override
