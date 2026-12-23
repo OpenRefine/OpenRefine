@@ -28,9 +28,13 @@
 package com.google.refine.operations.recon;
 
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
+import static org.testng.Assert.assertNull;
 
 import java.io.Serializable;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -41,9 +45,12 @@ import org.testng.annotations.Test;
 
 import com.google.refine.RefineTest;
 import com.google.refine.model.AbstractOperation;
+import com.google.refine.model.Cell;
 import com.google.refine.model.ColumnsDiff;
 import com.google.refine.model.Project;
 import com.google.refine.model.Recon;
+import com.google.refine.model.Recon.Judgment;
+import com.google.refine.model.ReconCandidate;
 import com.google.refine.model.recon.StandardReconConfig;
 import com.google.refine.operations.OperationDescription;
 import com.google.refine.operations.OperationRegistry;
@@ -161,5 +168,56 @@ public class ReconMarkNewTopicsOperationTests extends RefineTest {
         assertEquals("http://foo.com/identifierSpace", project.rows.get(1).cells.get(0).recon.identifierSpace);
         assertEquals(2, project.columnModel.columns.get(0).getReconStats().newTopics);
         assertEquals("http://foo.com/schemaSpace", ((StandardReconConfig) project.columnModel.columns.get(0).getReconConfig()).schemaSpace);
+    }
+
+    @Test
+    public void testShareNewTopicsPreservesAndMergesCandidates() throws Exception {
+        ReconCandidate hello1 = new ReconCandidate("Q1", "Hello 1", null, 70.0);
+        ReconCandidate hello1Better = new ReconCandidate("Q1", "Hello 1", null, 95.0);
+        ReconCandidate hello2 = new ReconCandidate("Q2", "Hello 2", null, 80.0);
+        ReconCandidate world1 = new ReconCandidate("Q3", "World 1", null, 99.0);
+
+        Recon reconHelloA = new Recon(10L, 1L, Judgment.None, null, null, null, Arrays.asList(hello1, hello2),
+                "http://foo.com/api", "http://foo.com/identifierSpace", "http://foo.com/schemaSpace", "auto", 1, -1);
+        Recon reconHelloB = new Recon(11L, 1L, Judgment.Matched, hello1Better, null, null, List.of(hello1Better),
+                "http://foo.com/api", "http://foo.com/identifierSpace", "http://foo.com/schemaSpace", "auto", 1, 0);
+        Recon reconWorld = new Recon(12L, 1L, Judgment.None, null, null, null, List.of(world1),
+                "http://foo.com/api", "http://foo.com/identifierSpace", "http://foo.com/schemaSpace", "auto", 1, -1);
+
+        Project project = createProject(
+                new String[] { "my column" },
+                new Serializable[][] {
+                        { new Cell("hello", reconHelloA) },
+                        { new Cell("world", reconWorld) },
+                        { new Cell("hello", reconHelloB) },
+                        { "unreconciled" }
+                });
+        StandardReconConfig reconConfig = new StandardReconConfig(
+                "http://foo.com/api",
+                "http://foo.com/identifierSpace",
+                "http://foo.com/schemaSpace",
+                null,
+                false,
+                Collections.emptyList(),
+                0);
+        project.columnModel.columns.get(0).setReconConfig(reconConfig);
+
+        ReconMarkNewTopicsOperation op = ParsingUtilities.mapper.readValue(jsonWithoutService, ReconMarkNewTopicsOperation.class);
+        runOperation(op, project);
+
+        Recon sharedHello = project.rows.get(0).cells.get(0).recon;
+        assertEquals(sharedHello.id, project.rows.get(2).cells.get(0).recon.id);
+        assertEquals(sharedHello.judgment, Judgment.New);
+        assertEquals(sharedHello.judgmentBatchSize, 2);
+        assertEquals(sharedHello.candidates, Arrays.asList(hello1Better, hello2));
+
+        Recon sharedWorld = project.rows.get(1).cells.get(0).recon;
+        assertNotEquals(sharedHello.id, sharedWorld.id);
+        assertEquals(sharedWorld.judgmentBatchSize, 1);
+        assertEquals(sharedWorld.candidates, List.of(world1));
+
+        Recon sharedUnreconciled = project.rows.get(3).cells.get(0).recon;
+        assertEquals(sharedUnreconciled.judgment, Judgment.New);
+        assertNull(sharedUnreconciled.candidates);
     }
 }
