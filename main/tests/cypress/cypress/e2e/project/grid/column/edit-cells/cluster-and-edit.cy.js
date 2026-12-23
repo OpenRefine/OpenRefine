@@ -78,6 +78,19 @@ describe(__filename, function () {
     ]);
   });
 
+  it('does not update the preview after dismissing a custom function', function () {
+    cy.loadAndVisitProject(fixture);
+    cy.columnActionClick('location', ['Edit cells', 'Cluster and edit']);
+    cy.get('.dialog-body button[bind="manageFunctionsBtn"]').click();
+    cy.get('#add-new-functions').click();
+
+    cy.clock();
+    cy.get('#expressionPreviewTextareaId').type('value.length()');
+    cy.get('button[bind="cancelButton"]').last().click();
+    cy.tick(301);
+    cy.get('#expressionPreviewTextareaId').should('not.exist');
+  });
+
   it('Test the different clustering options for rendering and expected inputs', function () {
     cy.loadAndVisitProject(fixture);
     cy.columnActionClick('location', ['Edit cells', 'Cluster and edit']);
