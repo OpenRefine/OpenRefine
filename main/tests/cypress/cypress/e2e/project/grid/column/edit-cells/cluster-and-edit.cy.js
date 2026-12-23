@@ -45,6 +45,7 @@ describe(__filename, function () {
     cy.get('#add-new-functions').click();
 
     cy.get('#expressionPreviewTextareaId').should('be.visible').type('value.length()');
+    cy.get('.expression-preview-heading').contains('value.length()');
     cy.get('input[bind="functionNameInput"]').should('be.visible').type('length of the cell');
     cy.get('button[bind="okButton"]').click();
 
