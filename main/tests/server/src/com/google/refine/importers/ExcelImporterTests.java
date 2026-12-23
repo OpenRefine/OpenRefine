@@ -94,9 +94,11 @@ public class ExcelImporterTests extends ImporterTest {
     // special implementations. The string below matches the special phone number formatter which they've implemented
     private static final String OTHER_FORMAT = "###\\-####;\\(###\\)\\ ###\\-####";
 
-    private static final LocalDateTime NOW = LocalDateTime.now();
+    // Apache POI rounds to whole seconds, even when they are hidden by the format. This can cause the minute to round
+    // up too, so we truncate to whole seconds
+    private static final LocalDateTime NOW = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
     private static final String NOW_STRING = NOW.format(DateTimeFormatter.ofPattern(DATE_TIME_FORMAT));
-    private static final OffsetDateTime EXPECTED_DATE_TIME = NOW.truncatedTo(ChronoUnit.MILLIS).atZone(ZoneId.systemDefault())
+    private static final OffsetDateTime EXPECTED_DATE_TIME = NOW.atZone(ZoneId.systemDefault())
             .toOffsetDateTime();
     private static final String EXPECTED_DATE = NOW_STRING.substring(0, 10);
 
