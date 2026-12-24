@@ -41,7 +41,6 @@ import org.slf4j.LoggerFactory;
 import com.google.refine.extension.database.DatabaseConfiguration;
 import com.google.refine.extension.database.DatabaseService;
 import com.google.refine.extension.database.DatabaseServiceException;
-import com.google.refine.extension.database.SQLType;
 import com.google.refine.extension.database.model.DatabaseColumn;
 import com.google.refine.extension.database.model.DatabaseInfo;
 import com.google.refine.extension.database.model.DatabaseRow;
@@ -54,7 +53,6 @@ public class MariaDBDatabaseService extends DatabaseService {
     private static final MariaDBDatabaseService instance;
 
     static {
-        SQLType.registerSQLDriver(DB_NAME, DB_DRIVER);
         instance = new MariaDBDatabaseService();
         logger.debug("MariaDBDatabaseService Instance: {}", instance);
     }

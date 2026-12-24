@@ -130,7 +130,7 @@ public class MySQLDatabaseService extends DatabaseService {
             queryResult = statement.executeQuery(query);
             return getRows(queryResult);
         } catch (SQLException e) {
-            logger.error("SQLException::", e);
+            logger.error("SQLException in getRows", e);
             throw new DatabaseServiceException(e);
         } finally {
             try {

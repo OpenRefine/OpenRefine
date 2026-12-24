@@ -40,6 +40,7 @@ import com.google.refine.extension.database.DatabaseConfiguration;
 import com.google.refine.extension.database.DatabaseServiceException;
 import com.google.refine.extension.database.SQLType;
 
+// TODO: PgSQL, MySQL, & MariaDB ConnectionManager classes are identical except for the class names
 public class MariaDBConnectionManager {
 
     private static final Logger logger = LoggerFactory.getLogger("MariaDBConnectionManager");
@@ -120,7 +121,6 @@ public class MariaDBConnectionManager {
                 }
             }
 
-            Class.forName(type.getClassPath()); // Unneeded since Java 6
             DriverManager.setLoginTimeout(10);
             String dbURL = databaseConfiguration.toURI().toString();
             connection = DriverManager.getConnection(dbURL, databaseConfiguration.getDatabaseUser(),
@@ -129,9 +129,6 @@ public class MariaDBConnectionManager {
             logger.debug("*** Acquired New  connection for ::{} **** ", dbURL);
 
             return connection;
-        } catch (ClassNotFoundException e) {
-            logger.error("Jdbc Driver not found", e);
-            throw new DatabaseServiceException(e.getMessage());
         } catch (SQLException e) {
             logger.error("SQLException::Couldn't get a Connection!", e);
             throw new DatabaseServiceException(e);
