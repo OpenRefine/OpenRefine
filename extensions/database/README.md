@@ -7,8 +7,8 @@ The extension relies on JDBC 4 driver auto-discovery. Drivers are registered by
 their standard service-provider metadata; the extension does not call
 `Class.forName` or maintain a second driver registry. Common connection and
 query lifecycle code is implemented by `JdbcConnectionManager` and
-`JdbcDatabaseService`. Vendor classes only provide the URL policy and retain
-small compatibility facades for the historical connection-manager APIs.
+`JdbcDatabaseService`. Vendor classes only provide the URL policy and database
+registration.
 
 ## Adding support for other database vendors
 
