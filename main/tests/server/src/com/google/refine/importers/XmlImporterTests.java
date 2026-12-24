@@ -267,6 +267,56 @@ public class XmlImporterTests extends ImporterTest {
         Assert.assertEquals(project.rows.get(0).getCell(0).value, "xml-sample-format-1.xml");
     }
 
+    @Test
+    public void testFileColumnKeepsDataColumnWithSameName() throws Exception {
+        final String FILE = "files.xml";
+        FileUtils.writeStringToFile(new File(job.getRawDataDir(), FILE),
+                "<Files><File>my value 1</File><File>my value 2</File></Files>", "UTF-8");
+        List<ObjectNode> fileRecords = List.of(ParsingUtilities.evaluateJsonStringToObjectNode(
+                String.format("{\"location\": \"%s\",\"fileName\": \"%s\"}", FILE, FILE)));
+
+        ObjectNode options = SUT.createParserUIInitializationData(
+                job, new LinkedList<>(), "text/xml");
+        ArrayNode path = ParsingUtilities.mapper.createArrayNode();
+        JSONUtilities.append(path, "Files");
+        JSONUtilities.append(path, "File");
+        JSONUtilities.safePut(options, "recordPath", path);
+        JSONUtilities.safePut(options, "includeFileSources", true);
+
+        parse(SUT, fileRecords, options);
+
+        Assert.assertEquals(project.columnModel.getColumnNames(), List.of("File2", "File"));
+        Assert.assertEquals(project.rows.get(0).getCellValue(0), FILE);
+        Assert.assertEquals(project.rows.get(0).getCellValue(1), "my value 1");
+    }
+
+    @Test
+    public void testSourceColumnsWhenArchiveFollowsPlainFile() throws Exception {
+        List<ObjectNode> fileRecords = new ArrayList<>();
+        for (String filename : List.of("a.xml", "b.xml")) {
+            FileUtils.writeStringToFile(new File(job.getRawDataDir(), filename),
+                    "<rows><row>value in " + filename + "</row></rows>", "UTF-8");
+            fileRecords.add(ParsingUtilities.evaluateJsonStringToObjectNode(
+                    String.format("{\"location\": \"%s\",\"fileName\": \"%s\"}", filename, filename)));
+        }
+        JSONUtilities.safePut(fileRecords.get(1), "archiveFileName", "z.zip");
+
+        ObjectNode options = SUT.createParserUIInitializationData(job, fileRecords, "text/xml");
+        ArrayNode path = ParsingUtilities.mapper.createArrayNode();
+        JSONUtilities.append(path, "rows");
+        JSONUtilities.append(path, "row");
+        JSONUtilities.safePut(options, "recordPath", path);
+
+        parse(SUT, fileRecords, options);
+
+        Assert.assertEquals(project.columnModel.getColumnNames(), List.of("Archive", "File", "row"));
+        // The archive column is created last, when the second file is read
+        Assert.assertEquals(project.rows.get(0).cells.stream().map(c -> c == null ? null : c.value).toList(),
+                List.of("a.xml", "value in a.xml"));
+        Assert.assertEquals(project.rows.get(1).cells.stream().map(c -> c == null ? null : c.value).toList(),
+                List.of("b.xml", "value in b.xml", "z.zip"));
+    }
+
     // ------------helper methods---------------
 
     public static String getTypicalElement(int id) {
