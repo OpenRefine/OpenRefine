@@ -129,6 +129,44 @@ public class ScatterplotFacetTests extends RefineTest {
                       "name": "my column (x) vs. e (y)"
                     }""";
 
+    public static String configJsonInverted = """
+            {
+                      "to_x": 1,
+                      "to_y": 1,
+                      "dot": 1,
+                      "from_x": 0.21333333333333335,
+                      "l": 150,
+                      "type": "scatterplot",
+                      "from_y": 0.26666666666666666,
+                      "dim_y": "lin",
+                      "ex": "value",
+                      "dim_x": "lin",
+                      "ey": "value",
+                      "cx": "my column",
+                      "cy": "e",
+                      "name": "my column (x) vs. e (y)",
+                      "invert": true
+                    }""";
+
+    public static String configJsonInvertedRenamed = """
+            {
+                      "to_x": 1,
+                      "to_y": 1,
+                      "dot": 1,
+                      "from_x": 0.21333333333333335,
+                      "l": 150,
+                      "type": "scatterplot",
+                      "from_y": 0.26666666666666666,
+                      "dim_y": "lin",
+                      "ex": "grel:value",
+                      "dim_x": "lin",
+                      "ey": "grel:value",
+                      "cx": "my column",
+                      "cy": "f",
+                      "name": "my column (x) vs. e (y)",
+                      "invert": true
+                    }""";
+
     public static String facetJson = """
             {
                 "name":"my column (x) vs. e (y)",
@@ -145,6 +183,25 @@ public class ScatterplotFacetTests extends RefineTest {
                 "to_x":1,
                 "from_y":0.26666666666666666,
                 "to_y":1
+            }""";
+
+    public static String facetJsonInverted = """
+            {
+                "name":"my column (x) vs. e (y)",
+                "cx":"my column",
+                "ex":"value",
+                "cy":"e",
+                "ey":"value",
+                "l":150,
+                "dot":1,
+                "dim_x":"lin",
+                "dim_y":"lin",
+                "color":"000000",
+                "from_x":0.21333333333333335,
+                "to_x":1,
+                "from_y":0.26666666666666666,
+                "to_y":1,
+                "invert":true
             }""";
 
     @BeforeMethod
@@ -197,6 +254,46 @@ public class ScatterplotFacetTests extends RefineTest {
     }
 
     @Test
+    public void serializeInvertedScatterplotFacetConfig() throws JsonParseException, JsonMappingException, IOException {
+        ScatterplotFacetConfig config = ParsingUtilities.mapper.readValue(configJsonInverted, ScatterplotFacetConfig.class);
+        assertTrue(config.invert);
+        TestUtils.isSerializedTo(config, configJsonInverted);
+    }
+
+    @Test
+    public void invertIsFalseByDefault() throws JsonParseException, JsonMappingException, IOException {
+        ScatterplotFacetConfig config = ParsingUtilities.mapper.readValue(configJson, ScatterplotFacetConfig.class);
+        assertFalse(config.invert);
+    }
+
+    @Test
+    public void serializeInvertedScatterplotFacet() throws JsonParseException, JsonMappingException, IOException {
+        Project project = createProject(
+                new String[] { "my column", "e" },
+                new Serializable[][] {
+                        { 89.2, 89.2 },
+                        { -45.9, -45.9 },
+                        { "blah", "blah" },
+                        { 0.4, 0.4 }
+                });
+        Engine engine = new Engine(project);
+
+        ScatterplotFacetConfig config = ParsingUtilities.mapper.readValue(configJsonInverted, ScatterplotFacetConfig.class);
+
+        ScatterplotFacet facet = config.apply(project);
+        facet.computeChoices(project, engine.getAllFilteredRows());
+        TestUtils.isSerializedTo(facet, facetJsonInverted);
+
+        // the rows inside the selection are excluded, the ones outside are included
+        RowFilter filter = facet.getRowFilter(project);
+        assertFalse(filter.filterRow(project, 0, project.rows.get(0)));
+        assertTrue(filter.filterRow(project, 1, project.rows.get(1)));
+        assertFalse(filter.filterRow(project, 3, project.rows.get(3)));
+        // a row which isn't plotted doesn't match, whether the selection is inverted or not
+        assertFalse(filter.filterRow(project, 2, project.rows.get(2)));
+    }
+
+    @Test
     public void testColumnDependencies() throws Exception {
         ScatterplotFacetConfig facetConfig = ParsingUtilities.mapper.readValue(configJson, ScatterplotFacetConfig.class);
         assertEquals(facetConfig.getColumnDependencies(), Optional.of(Set.of("my column", "e")));
@@ -213,6 +310,13 @@ public class ScatterplotFacetTests extends RefineTest {
         ScatterplotFacetConfig facetConfig = ParsingUtilities.mapper.readValue(configJson, ScatterplotFacetConfig.class);
         FacetConfig renamed = facetConfig.renameColumnDependencies(Map.of("foo", "bar", "e", "f"));
         TestUtils.isSerializedTo(renamed, configJsonRenamed);
+    }
+
+    @Test
+    public void testRenameColumnDependenciesKeepsInvert() throws Exception {
+        ScatterplotFacetConfig facetConfig = ParsingUtilities.mapper.readValue(configJsonInverted, ScatterplotFacetConfig.class);
+        FacetConfig renamed = facetConfig.renameColumnDependencies(Map.of("foo", "bar", "e", "f"));
+        TestUtils.isSerializedTo(renamed, configJsonInvertedRenamed);
     }
 
 }

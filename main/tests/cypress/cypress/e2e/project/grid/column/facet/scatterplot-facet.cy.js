@@ -141,4 +141,42 @@ describe(__filename, function () {
       expect(this.logCount).to.equal(29);
     });
   });
+
+  it('Inverting the selection filters the rows outside of it', function () {
+    cy.loadAndVisitProject('food.small', 'food-small');
+    cy.castColumnTo('Water', 'number');
+    cy.castColumnTo('Energ_Kcal', 'number');
+
+    // The selection is made using protocol requests, for the same reason as in the test above
+    cy.url().then((url) => {
+      const projectId = url.split('=').slice(-1)[0];
+      const openRefineUrl = Cypress.expose('OPENREFINE_URL');
+
+      cy.request(openRefineUrl + '/command/core/get-csrf-token').then((tokenResp) => {
+        const csrfToken = tokenResp.body.token;
+        const selection = {
+          from_x: 0.0,
+          to_x: 0.5,
+          from_y: 0.0,
+          to_y: 1.0,
+          dim_x: 'lin',
+          dim_y: 'lin',
+        };
+
+        getScatterplotFilteredCount(projectId, openRefineUrl, csrfToken, selection).as('selectedCount');
+
+        getScatterplotFilteredCount(projectId, openRefineUrl, csrfToken, {
+          ...selection,
+          invert: true,
+        }).as('invertedCount');
+      });
+    });
+
+    /* eslint no-invalid-this: "warn"*/
+    cy.then(function () {
+      // All 199 rows are plotted, so the inverted selection holds every row which isn't in the selection
+      expect(this.selectedCount).to.equal(76);
+      expect(this.invertedCount).to.equal(123);
+    });
+  });
 });
