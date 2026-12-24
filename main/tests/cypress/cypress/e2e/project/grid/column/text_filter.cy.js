@@ -9,6 +9,19 @@ describe('Checks Text-filter + Case Sensitive + Regex', () => {
     cy.get('.input-container > input').should('be.visible').type('CHEESE');
     cy.get('#summary-bar > span').should('have.text', '65 matching rows (199 total)');
   });
+  it('restores text filter focus after a slow update', () => {
+    cy.loadAndVisitProject('food.small');
+    cy.columnActionClick('Shrt_Desc', ['Text filter']);
+    cy.get('.input-container > input').should('be.visible');
+    cy.intercept('**/command/core/get-rows*', (req) => {
+      req.continue((res) => res.setDelay(1000));
+    });
+    cy.get('.input-container > input').type('CHE');
+    cy.get('.dialog-busy').should('be.visible');
+    cy.get('#summary-bar > span').should('have.text', '70 matching rows (199 total)');
+    cy.get('.input-container > input').should('have.focus');
+  });
+
   it('Test Exact String with case sensitive', () => {
     cy.loadAndVisitProject('food.small');
     cy.columnActionClick('Shrt_Desc', ['Text filter']);
