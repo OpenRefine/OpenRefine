@@ -37,6 +37,7 @@ import java.util.Properties;
 
 import org.slf4j.Logger;
 
+import com.google.refine.extension.database.duckdb.DuckDBDatabaseService;
 import com.google.refine.extension.database.mariadb.MariaDBDatabaseService;
 import com.google.refine.extension.database.mysql.MySQLDatabaseService;
 import com.google.refine.extension.database.pgsql.PgSQLDatabaseService;
@@ -67,6 +68,10 @@ public class DBExtensionTests {
 
     protected final String SQLITE_DB_NAME = "sqlite";
     protected final String DEFAULT_SQLITE_DB_NAME = "tests/resources/test_db.sqlite";
+
+    protected final String DUCKDB_DB_NAME = "duckdb";
+    protected final String DEFAULT_DUCKDB_DB_NAME = "tests/resources/test_db.duckdb";
+    protected final String DEFAULT_DUCKDB_TEST_TABLE = "test_data";
 
     protected final String DEFAULT_TEST_TABLE = "test_table";
     protected final String DEFAULT_SQLITE_TEST_TABLE = "test_data";
@@ -102,6 +107,13 @@ public class DBExtensionTests {
         DatabaseConfiguration config = new DatabaseConfiguration();
         config.setDatabaseName(getTestParameter("sqliteDbName", DEFAULT_SQLITE_DB_NAME));
         config.setDatabaseType(SQLiteDatabaseService.DB_NAME);
+        return config;
+    }
+
+    protected DatabaseConfiguration getDuckDBDatabaseConfiguration() {
+        DatabaseConfiguration config = new DatabaseConfiguration();
+        config.setDatabaseName(getTestParameter("duckdbDbName", DEFAULT_DUCKDB_DB_NAME));
+        config.setDatabaseType(DuckDBDatabaseService.DB_NAME);
         return config;
     }
 
