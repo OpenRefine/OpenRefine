@@ -145,4 +145,5 @@ public class DatabaseConfiguration {
             throw new IllegalArgumentException(e);
         }
     }
+
 }
