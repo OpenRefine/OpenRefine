@@ -41,13 +41,7 @@
 
   <profiles>
     <profile>
-      <id>default</id>
-      <activation>
-        <property>
-          <!-- Always active unless explicitly disabled -->
-          <name>!skipDefaultProfile</name>
-        </property>
-      </activation>
+      <id>mac</id>
       <build>
         <plugins>
           <plugin>
@@ -74,6 +68,9 @@
     </profile>
     <profile>
       <id>linux</id>
+      <properties>
+        <skip.mac.packaging>true</skip.mac.packaging>
+      </properties>
       <build>
         <plugins>
           <plugin>
