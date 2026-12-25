@@ -54,13 +54,20 @@ describe(__filename, function () {
       cy.get('tr:first-child .column_header').should('to.contain', 'Water');
       cy.get('tr:nth-child(2) .column_header').should('to.contain', 'Energ_Kcal');
       cy.get('tr:nth-child(3) .column_header').should('to.contain', 'Protein');
-      // check first row
-      cy.get('tr:first-child td:nth-child(2) a').invoke('attr', 'title').should('eq', 'Water (x) vs. Energ_Kcal (y)');
-      cy.get('tr:first-child td:nth-child(3) a').invoke('attr', 'title').should('eq', 'Water (x) vs. Protein (y)');
+      // Each cell plots the column (x) against the row (y)
+      cy.get('tr:first-child td:nth-child(2) a')
+        .should('have.attr', 'title', 'Energ_Kcal (x) vs. Water (y)')
+        .and('have.attr', 'cx', 'Energ_Kcal')
+        .and('have.attr', 'cy', 'Water');
+      cy.get('tr:first-child td:nth-child(3) a')
+        .should('have.attr', 'title', 'Protein (x) vs. Water (y)')
+        .and('have.attr', 'cx', 'Protein')
+        .and('have.attr', 'cy', 'Water');
       // check second row
       cy.get('tr:nth-child(2) td:nth-child(2) a')
-        .invoke('attr', 'title')
-        .should('eq', 'Energ_Kcal (x) vs. Protein (y)');
+        .should('have.attr', 'title', 'Protein (x) vs. Energ_Kcal (y)')
+        .and('have.attr', 'cx', 'Protein')
+        .and('have.attr', 'cy', 'Energ_Kcal');
     });
   });
 
@@ -71,9 +78,9 @@ describe(__filename, function () {
     cy.castColumnTo('Protein', 'number');
     cy.columnActionClick('Protein', ['Facet', 'Scatterplot facet']);
     // test against the linear screenshot
-    cy.get('.scatterplot-matrix-table a[title="Water (x) vs. Protein (y)"]').click();
+    cy.get('.scatterplot-matrix-table a[title="Protein (x) vs. Water (y)"]').click();
     // test the facet
-    cy.getFacetContainer('Water (x) vs. Protein (y)').should('to.exist');
+    cy.getFacetContainer('Protein (x) vs. Water (y)').should('to.exist');
     // verify that all the buttons to change the scatterplot look&feel are there + export button
     cy.get('label').contains('lin').should('to.exist');
     cy.get('label').contains('log').should('to.exist');
