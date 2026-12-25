@@ -306,6 +306,7 @@
     "core-dialogs/remove": "Remove",
     "core-dialogs/error": "Error",
     "core-dialogs/no-syntax-err": "No syntax error",
+    "core-dialogs/show-full-value": "Show full value",
     "core-dialogs/internal-err": "Internal error",
     "core-dialogs/language": "Language",
     "core-dialogs/preview": "Preview",

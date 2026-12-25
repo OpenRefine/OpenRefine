@@ -570,10 +570,20 @@ ExpressionPreviewDialog.Widget.prototype._renderPreview = function(expression, d
     $(tr.insertCell(1)).addClass("expression-preview-heading").text("value");
     $(tr.insertCell(2)).addClass("expression-preview-heading").text(truncExpression);
     
+    // Laying out very long text in a table cell can block the editor on every keystroke.
+    var previewLimit = 2000;
     var renderValue = function(td, v) {
         if (v !== null && v !== undefined) {
             if ($.isPlainObject(v)) {
                 $('<span></span>').addClass("expression-preview-special-value").text($.i18n('core-dialogs/error')+": " + v.message).appendTo(td);
+            } else if (typeof v === "string" && v.length > previewLimit) {
+                var prefix = v.slice(0, previewLimit).replace(/[\uD800-\uDBFF]$/, "");
+                $('<button type="button" class="button"></button>')
+                    .text($.i18n('core-dialogs/show-full-value'))
+                    .on("click", function() {
+                        td.text(v);
+                    }).appendTo(td);
+                $('<div></div>').text(prefix + "…").appendTo(td);
             } else {
                 td.text(v);
             }

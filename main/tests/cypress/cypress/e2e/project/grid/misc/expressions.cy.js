@@ -35,6 +35,22 @@ describe(__filename, function () {
     cy.get('.expression-preview-table-wrapper tr:nth-child(2) td:last-child').should('to.contain', 'butter,with salt');
   });
 
+  it('Shows a short preview and reveals the full value as plain text on demand', function () {
+    const value = '<b>text</b>'.repeat(1000);
+    cy.loadAndVisitProject([['Shrt_Desc'], [value], ['short']]);
+    cy.columnActionClick('Shrt_Desc', ['Edit cells', 'Transform']);
+
+    const cells = '#expression-preview-tabs-preview td.expression-preview-value';
+    cy.get(cells)
+      .eq(1)
+      .find('div')
+      .should('have.text', value.slice(0, 2000) + '…');
+    cy.get(cells).eq(1).contains('button', 'Show full value').click();
+    cy.get(cells).eq(1).should('have.text', value).find('b').should('not.exist');
+    cy.get(cells).first().find('button').should('exist');
+    cy.get(cells).last().should('have.text', 'short');
+  });
+
   it('Test a valid Python expression', function () {
     cy.loadAndVisitProject('food.mini');
     loadExpressionPanel();
