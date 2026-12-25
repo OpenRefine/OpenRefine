@@ -24,7 +24,7 @@
         "eslint-config-google": "^0.14.0",
         "eslint-config-prettier": "^10.2.0",
         "eslint-plugin-cypress": "^7.3.0",
-        "globals": "^17.15.0",
+        "globals": "^17.15.1",
         "prettier": "3.10.3"
     },
     "packageManager": "yarn@4.19.0"
