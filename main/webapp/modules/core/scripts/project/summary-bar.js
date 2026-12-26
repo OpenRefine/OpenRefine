@@ -55,10 +55,12 @@ SummaryBar.prototype.updateResultCount = function() {
   var summaryText;
   var locale = $.i18n().locale;
   var rowModel = theProject.rowModel;
+  // The raw counts are passed as extra parameters ($2, or $3 when filtered) for
+  // {{plural}}, which cannot parse a number formatted with separators like "1,234".
   if (theProject.rowModel.filtered == theProject.rowModel.total) {
-    summaryText = $.i18n(theProject.rowModel.mode == "row-based" ? 'core-views/total-rows' : 'core-views/total-records', this.formatNumber(rowModel.total));
+    summaryText = $.i18n(theProject.rowModel.mode == "row-based" ? 'core-views/total-rows' : 'core-views/total-records', this.formatNumber(rowModel.total), rowModel.total);
   } else {
-    summaryText = $.i18n(theProject.rowModel.mode == "row-based" ? 'core-views/total-matching-rows' : 'core-views/total-matching-records', this.formatNumber(rowModel.filtered), this.formatNumber(rowModel.total));
+    summaryText = $.i18n(theProject.rowModel.mode == "row-based" ? 'core-views/total-matching-rows' : 'core-views/total-matching-records', this.formatNumber(rowModel.filtered), this.formatNumber(rowModel.total), rowModel.filtered);
   }
 
   $('<span>').html(summaryText).appendTo(this._div.empty());

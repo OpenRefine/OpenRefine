@@ -199,7 +199,7 @@ describe(__filename, function () {
     cy.wait(150);
     clickFacetAction('Shrt_Desc', 'ALLSPICE,GROUND', 'include');
     cy.getCell(0, 'Shrt_Desc').should('contain', 'ALLSPICE,GROUND');
-    cy.get('#tool-panel').contains('1 matching rows');
+    cy.get('#tool-panel').contains('1 matching row (199 total)');
     // Wait for all AJAX (including compute-facets) to complete before the wireEvents wait
     cy.get('body[ajax_in_progress="false"]');
 
@@ -242,7 +242,7 @@ describe(__filename, function () {
     // do a basic facetting, expect 1 row
     clickFacetAction('Shrt_Desc', 'ALLSPICE,GROUND', 'include');
     cy.getCell(0, 'Shrt_Desc').should('to.contain', 'ALLSPICE,GROUND');
-    cy.get('#tool-panel').contains('1 matching rows');
+    cy.get('#tool-panel').contains('1 matching row (199 total)');
 
     // now invert, expect 198 rows
     cy.intercept('POST', '**/command/core/get-rows*').as('getRows');
@@ -254,7 +254,7 @@ describe(__filename, function () {
 
     // remove invert
     cy.getFacetContainer('Shrt_Desc').find('a[bind="invertButton"]').click();
-    cy.get('#tool-panel').contains('1 matching rows');
+    cy.get('#tool-panel').contains('1 matching row (199 total)');
   });
 
   it('Test facet reset', function () {
@@ -267,7 +267,7 @@ describe(__filename, function () {
     cy.wait(150);
     // do a basic facetting, expect 1 row
     clickFacetAction('Shrt_Desc', 'ALLSPICE,GROUND', 'include', true);
-    cy.get('#tool-panel').contains('1 matching rows');
+    cy.get('#tool-panel').contains('1 matching row (199 total)');
 
     // now reset, expect 199
     cy.getFacetContainer('Shrt_Desc').find('a[bind="resetButton"]').contains('reset').click();
