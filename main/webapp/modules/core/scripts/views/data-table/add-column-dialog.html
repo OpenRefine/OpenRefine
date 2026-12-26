@@ -18,6 +18,12 @@
             <input type="radio" name="create-column-dialog-onerror-choice" value="keep-original" id="$add-column-error-keep-original" />
               <label for="$add-column-error-keep-original" bind="or_views_copyVal"></label></td>
         </tr>
+        <tr bind="filterPreference" hidden>
+          <td colspan="2">
+            <span bind="filterChoice"></span>
+            <button type="button" class="button" bind="forgetChoice"></button>
+          </td>
+        </tr>
         <tr><td colspan="2">$EXPRESSION_PREVIEW_WIDGET$</td></tr>
       </table></div>
     </div>

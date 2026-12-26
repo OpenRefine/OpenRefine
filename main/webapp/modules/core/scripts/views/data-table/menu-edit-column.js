@@ -49,13 +49,90 @@ DataTableColumnHeaderUI.extendMenu(function(column, columnHeaderUI, menu) {
 	    );
 	  };
 	  
+  // A saved reset must never clear filters in another project.
+  var filterChoiceKey = "openrefine.addColumn.filterChoice." + theProject.id;
+  var getFilterChoice = function() {
+    try {
+      var choice = localStorage.getItem(filterChoiceKey);
+      return choice === "keep" || choice === "reset" ? choice : null;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  var setFilterChoice = function(choice) {
+    try {
+      if (choice) {
+        localStorage.setItem(filterChoiceKey, choice);
+      } else {
+        localStorage.removeItem(filterChoiceKey);
+      }
+    } catch (e) {
+      // Browser storage may be disabled. The current operation can still proceed.
+    }
+  };
+
+  var applyFilterChoice = function(choice) {
+    if (choice === "reset") {
+      ui.browsingEngine.reset(showAddColumnDialog);
+    } else {
+      showAddColumnDialog();
+    }
+  };
+
   var doAddColumn = function() {
+    if (theProject.rowModel.filtered === theProject.rowModel.total) {
+      showAddColumnDialog();
+      return;
+    }
+
+    var savedChoice = getFilterChoice();
+    if (savedChoice) {
+      applyFilterChoice(savedChoice);
+      return;
+    }
+
+    var frame = $(DOM.loadHTML("core", "scripts/views/data-table/warn-of-active-facets.html"));
+    var elmts = DOM.bind(frame);
+    elmts.dialogHeader.text($.i18n('core-views/add-based-col'));
+    elmts.warning.text($.i18n(theProject.rowModel.mode === "row-based" ?
+        'core-views/add-column-filtered-rows' : 'core-views/add-column-filtered-records'));
+    elmts.keepButton.text($.i18n('core-views/keep-filters'));
+    elmts.resetButton.text($.i18n('core-views/reset-filters'));
+    elmts.rememberLabel.text($.i18n('core-views/remember-filter-choice'));
+    elmts.cancelButton.text($.i18n('core-buttons/cancel'));
+
+    var level = DialogSystem.showDialog(frame);
+    var dismiss = function() { DialogSystem.dismissUntil(level - 1); };
+    elmts.cancelButton.on('click', dismiss);
+    var proceed = function(choice) {
+      if (elmts.rememberChoice.is(':checked')) {
+        setFilterChoice(choice);
+      }
+      dismiss();
+      applyFilterChoice(choice);
+    };
+    elmts.keepButton.on('click', function() { proceed("keep"); });
+    elmts.resetButton.on('click', function() { proceed("reset"); });
+  };
+
+  var showAddColumnDialog = function() {
     var frame = $(
         DOM.loadHTML("core", "scripts/views/data-table/add-column-dialog.html")
         .replace("$EXPRESSION_PREVIEW_WIDGET$", ExpressionPreviewDialog.generateWidgetHtml()));
 
     var elmts = DOM.bind(frame);
     elmts.dialogHeader.text($.i18n('core-views/add-col-col')+" " + column.name);
+    var savedChoice = getFilterChoice();
+    if (savedChoice) {
+      elmts.filterPreference.prop('hidden', false);
+      elmts.filterChoice.text($.i18n(savedChoice === "keep" ?
+          'core-views/always-keep-filters' : 'core-views/always-reset-filters'));
+      elmts.forgetChoice.text($.i18n('core-views/ask-next-time')).on('click', function() {
+        setFilterChoice(null);
+        elmts.filterPreference.prop('hidden', true);
+      });
+    }
     
     elmts.or_views_newCol.text($.i18n('core-views/new-col-name'));
     elmts.or_views_onErr.text($.i18n('core-views/on-error'));

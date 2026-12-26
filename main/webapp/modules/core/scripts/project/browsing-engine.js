@@ -314,12 +314,12 @@ BrowsingEngine.prototype.update = function(onDone) {
   );
 };
 
-BrowsingEngine.prototype.reset = function() {
+BrowsingEngine.prototype.reset = function(onDone) {
   for (var i = 0; i < this._facets.length; i++) {
     this._facets[i].facet.reset();
   }
 
-  Refine.update({ engineChanged: true });
+  Refine.update({ engineChanged: true }, onDone);
 };
 
 BrowsingEngine.prototype.remove = function() {
