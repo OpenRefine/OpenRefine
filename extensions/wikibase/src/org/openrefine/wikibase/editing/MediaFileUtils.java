@@ -7,14 +7,18 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.net.URL;
 import java.nio.file.Files;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -152,7 +156,7 @@ public class MediaFileUtils {
         Map<String, ImmutablePair<String, java.io.File>> files = new HashMap<>();
         files.put("file", new ImmutablePair<String, File>(fileName, path));
 
-        return uploadFile(parameters, files, newVersion);
+        return uploadSingleFile(parameters, files, newVersion);
     }
 
     /**
@@ -196,26 +200,29 @@ public class MediaFileUtils {
             Map<String, ImmutablePair<String, java.io.File>> files = new HashMap<>();
             String chunkName = "chunk-" + i + path.getExtension();
             files.put("chunk", new ImmutablePair<String, File>(chunkName, chunk));
-            response = uploadFile(parameters, files, newVersion);
-            chunk.delete();
+            try {
+                response = uploadFile(parameters, files, newVersion);
+            } finally {
+                chunk.delete();
+            }
             response.checkForErrors();
             double percent = (double) i / totalChunks * 100.0;
             logger.debug(i + "/" + totalChunks + " chunks uploaded (" + String.format("%.2f", percent) + " %).");
             i++;
         }
 
+        if (!newVersion && response != null && "Continue".equals(response.result) && response.offset != path.getLength()) {
+            throw new IOException("The transfer of " + fileName + " is incomplete. Check the file on the wiki before retrying.");
+        }
         logger.info("All chunks uploaded.");
         Map<String, String> parameters = new HashMap<>();
         parameters.put("action", "upload");
         parameters.put("token", getCsrfToken());
         parameters.put("filename", fileName);
-        parameters.put("filekey", response.filekey);
         parameters.put("tags", String.join("|", tags));
         parameters.put("comment", summary);
         parameters.put("text", wikitext);
-        logger.info("Chunked upload committed.");
-
-        return uploadFile(parameters, null, newVersion);
+        return publishStash(parameters, response, newVersion);
     }
 
     /**
@@ -251,7 +258,48 @@ public class MediaFileUtils {
         parameters.put("url", url.toExternalForm());
         Map<String, ImmutablePair<String, java.io.File>> files = Collections.emptyMap();
 
-        return uploadFile(parameters, files, newVersion);
+        return uploadSingleFile(parameters, files, newVersion);
+    }
+
+    /**
+     * Separate the transfer from publication. If the transfer response is lost, starting a new stash cannot create a
+     * second file revision. Replacements keep their original warning and overwrite handling.
+     */
+    private MediaUploadResponse uploadSingleFile(Map<String, String> parameters, Map<String, ImmutablePair<String, File>> files,
+            boolean newVersion) throws IOException, MediaWikiApiErrorException {
+        if (newVersion) {
+            return uploadFile(parameters, files, true);
+        }
+        Map<String, String> transfer = new HashMap<>();
+        transfer.put("action", "upload");
+        transfer.put("filename", parameters.get("filename"));
+        transfer.put("token", parameters.get("token"));
+        transfer.put("stash", "1");
+        if (parameters.containsKey("url")) {
+            transfer.put("url", parameters.remove("url"));
+        }
+        MediaUploadResponse stash = uploadFile(transfer, files, false);
+        stash.checkForErrors();
+        if (!"Success".equals(stash.result)) {
+            throw new IOException(
+                    "The transfer of " + parameters.get("filename") + " is incomplete. Check the file on the wiki before retrying.");
+        }
+        return publishStash(parameters, stash, false);
+    }
+
+    private MediaUploadResponse publishStash(Map<String, String> parameters, MediaUploadResponse stash, boolean newVersion)
+            throws IOException, MediaWikiApiErrorException {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new InterruptedIOException("Upload interrupted before publication.");
+        }
+        if (stash == null || stash.filekey == null || stash.filekey.isBlank()) {
+            throw new IOException("MediaWiki did not return a file key for " + parameters.get("filename")
+                    + ". Check the file on the wiki before retrying.");
+        }
+        // The token may have been refreshed during the transfer.
+        parameters.put("token", getCsrfToken());
+        parameters.put("filekey", stash.filekey);
+        return sendUploadRequest(parameters, null, newVersion, stash.sha1);
     }
 
     /**
@@ -330,6 +378,73 @@ public class MediaFileUtils {
     }
 
     /**
+     * A response was lost or unreadable during an upload, as opposed to an error fetching a token or reading a chunk.
+     */
+    public static class UploadFailure extends IOException {
+
+        public final boolean stashing;
+        private final String sha1;
+        private final Instant started;
+
+        UploadFailure(Map<String, String> parameters, Instant started, String sha1, IOException cause) {
+            super("Could not confirm the upload of " + parameters.get("filename") + ". Check the file on the wiki before retrying.", cause);
+            stashing = parameters.containsKey("stash");
+            this.sha1 = sha1;
+            this.started = started;
+        }
+    }
+
+    /**
+     * A missing page is distinct from a failed lookup or a file that cannot be attributed to this upload. The ordinary
+     * page-name check alone cannot make that distinction.
+     */
+    public Optional<MediaUploadResponse> findNewUpload(String filename, String summary, UploadFailure failure)
+            throws IOException, MediaWikiApiErrorException {
+        String title = filename.startsWith(filePrefix) ? filename : filePrefix + filename;
+        Map<String, String> parameters = new HashMap<>();
+        parameters.put("action", "query");
+        parameters.put("titles", title);
+        parameters.put("prop", "imageinfo");
+        parameters.put("iiprop", "userid|comment|sha1");
+        parameters.put("iiend", failure.started.truncatedTo(ChronoUnit.SECONDS).toString());
+        parameters.put("meta", "userinfo");
+
+        JsonNode query = apiConnection.sendJsonRequest("POST", parameters).path("query");
+        JsonNode pages = query.path("pages");
+        if (!pages.isObject() || pages.size() != 1) {
+            throw new IOException("Expected a single file page in the upload lookup.");
+        }
+        JsonNode page = pages.elements().next();
+        JsonNode normalization = query.path("normalized").path(0);
+        if (title.equals(normalization.path("from").textValue())) {
+            title = normalization.path("to").asText();
+        }
+        if (page.path("ns").asInt(-1) != 6 || !title.equals(page.path("title").textValue()) || page.has("invalid")) {
+            throw new IOException("Unexpected title in the upload lookup.");
+        }
+        if (page.has("missing") && !page.has("imageinfo") && !page.has("pageid") && page.path("imagerepository").asText().isEmpty()) {
+            return Optional.empty();
+        }
+
+        JsonNode image = page.path("imageinfo").path(0);
+        long userId = query.path("userinfo").path("id").asLong();
+        if (failure.stashing || page.has("missing") || page.path("pageid").asLong() <= 0 || image.has("filemissing")
+                || !"local".equals(page.path("imagerepository").textValue()) || userId <= 0 || userId != image.path("userid").asLong()
+                || summary == null || !summary.equals(image.path("comment").textValue())) {
+            throw new IOException("The file page does not identify this upload.");
+        }
+        // Use the exact bytes stashed by MediaWiki, including when MediaWiki fetched a URL on our behalf.
+        if (failure.sha1 == null || !failure.sha1.matches("[0-9a-f]{40}") || !failure.sha1.equals(image.path("sha1").textValue())) {
+            throw new IOException("The published file could not be matched to the temporary upload.");
+        }
+        MediaUploadResponse response = new MediaUploadResponse();
+        response.result = "Success";
+        response.filename = filename;
+        response.pageid = page.get("pageid").asLong();
+        return Optional.of(response);
+    }
+
+    /**
      * Internal method, common to both local and remote file upload.
      * 
      * @param parameters
@@ -341,17 +456,29 @@ public class MediaFileUtils {
     protected MediaUploadResponse uploadFile(Map<String, String> parameters, Map<String, ImmutablePair<String, java.io.File>> files,
             boolean newVersion)
             throws IOException, MediaWikiApiErrorException {
+        return sendUploadRequest(parameters, files, newVersion, null);
+    }
+
+    private MediaUploadResponse sendUploadRequest(Map<String, String> parameters, Map<String, ImmutablePair<String, File>> files,
+            boolean newVersion, String stashedSha1) throws IOException, MediaWikiApiErrorException {
         int retries = 3;
         long backOffTime = maxLagWaitTime;
         MediaWikiApiErrorException lastException = null;
         while (retries > 0) {
+            Instant started = Instant.now();
             try {
                 JsonNode json = apiConnection.sendJsonRequest("POST", parameters, files);
-                JsonNode uploadNode = json.get("upload");
-                if (uploadNode == null) {
+                JsonNode uploadNode = json == null ? null : json.get("upload");
+                if (uploadNode == null || uploadNode.isNull()) {
                     throw new IOException("The server did not return an 'upload' field in the JSON response.");
                 }
                 MediaUploadResponse response = ParsingUtilities.mapper.treeToValue(uploadNode, MediaUploadResponse.class);
+                if (!newVersion && !parameters.containsKey("stash")
+                        && (response.result == null || "Continue".equals(response.result)
+                                || ("Success".equals(response.result) && (response.filename == null || response.filename.isBlank())))) {
+                    throw new IOException("The server did not confirm publication of the file.");
+                }
+                response.sha1 = uploadNode.path("imageinfo").path("sha1").textValue();
                 if (response.hasAllowedWarnings() && newVersion) {
                     logger.info("Ignoring warnings: " + response.warnings);
                     Map<String, String> ignoreWarningsParameters = new HashMap<>();
@@ -362,8 +489,12 @@ public class MediaFileUtils {
                     return uploadFile(ignoreWarningsParameters, null, newVersion);
                 }
 
-                // todo check for errors which should be retried
                 return response;
+            } catch (IOException e) {
+                if (newVersion) {
+                    throw e;
+                }
+                throw new UploadFailure(parameters, started, stashedSha1, e);
             } catch (TokenErrorException e) {
                 lastException = e;
                 // if the token was invalid, try again with a fresh one
@@ -417,6 +548,8 @@ public class MediaFileUtils {
         @JsonProperty("warnings")
         public Map<String, JsonNode> warnings;
 
+        @JsonIgnore
+        private String sha1;
         @JsonIgnore
         private MediaInfoIdValue mid = null;
 
@@ -523,8 +656,9 @@ public class MediaFileUtils {
                     .setMaxCount(chunkSize)
                     .get();
             File chunk = Files.createTempFile(fileName, getExtension()).toFile();
-            OutputStream outStream = new FileOutputStream(chunk);
-            bytesRead += inStream.transferTo(outStream);
+            try (OutputStream outStream = new FileOutputStream(chunk)) {
+                bytesRead += inStream.transferTo(outStream);
+            }
             chunksRead++;
 
             return chunk;

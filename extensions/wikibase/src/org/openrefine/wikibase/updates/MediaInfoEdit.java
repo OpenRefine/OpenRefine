@@ -26,6 +26,7 @@ import org.wikidata.wdtk.wikibaseapi.apierrors.MediaWikiApiErrorException;
 
 import org.openrefine.wikibase.editing.MediaFileUtils;
 import org.openrefine.wikibase.editing.MediaFileUtils.MediaUploadResponse;
+import org.openrefine.wikibase.editing.MediaFileUtils.UploadFailure;
 import org.openrefine.wikibase.editing.NewEntityLibrary;
 import org.openrefine.wikibase.editing.ReconEntityRewriter;
 import org.openrefine.wikibase.schema.entityvalues.ReconEntityIdValue;
@@ -38,6 +39,9 @@ import org.openrefine.wikibase.schema.exceptions.NewEntityNotCreatedYetException
  *
  */
 public class MediaInfoEdit extends LabeledStatementEntityEdit {
+
+    private static final int MAX_PAGE_CHECKS = 10;
+    private static final int MAX_RECOVERY_CHECKS = 3;
 
     protected final String filePath;
     protected final String fileName;
@@ -238,18 +242,91 @@ public class MediaInfoEdit extends LabeledStatementEntityEdit {
             int filePageWaitTime, int filePageMaxWaitTime)
             throws MediaWikiApiErrorException, IOException, InterruptedException {
         Validate.isTrue(isNew());
-        MediaUploadResponse response = uploadFile(mediaFileUtils, summary, tags, filePageWaitTime, filePageMaxWaitTime);
-        List<String> filenames = Collections.singletonList(fileName);
-        logger.info("Checking if file page has been created.");
-        int waitTime = filePageWaitTime;
-        while (mediaFileUtils.checkIfPageNamesExist(filenames).isEmpty()) {
-            logger.debug("No file page yet, waiting " + waitTime / 1000.0 + " s to check again");
-            Thread.sleep(waitTime);
-            waitTime = Math.min(waitTime + filePageWaitTime, filePageMaxWaitTime);
+        MediaUploadResponse response = uploadAndWait(mediaFileUtils, summary, tags, filePageWaitTime, filePageMaxWaitTime);
+        if (Thread.interrupted()) {
+            throw new InterruptedException();
         }
-        MediaInfoIdValue mid = uploadSdc(editor, mediaFileUtils, summary, tags, response);
+        try {
+            return uploadSdc(editor, mediaFileUtils, summary, tags, response);
+        } catch (MediaWikiApiErrorException e) {
+            if (!"badtags".equals(e.getErrorCode())) {
+                throw e;
+            }
+            // EditBatchProcessor retries the entire edit on badtags. The file is already on the wiki.
+            MediaWikiApiErrorException error = new MediaWikiApiErrorException("metadata-badtags",
+                    "File uploaded, but its metadata was rejected: " + e.getErrorMessage());
+            error.initCause(e);
+            throw error;
+        }
+    }
 
-        return mid;
+    private MediaUploadResponse uploadAndWait(MediaFileUtils files, String summary, List<String> tags, int initialWait, int maxWait)
+            throws IOException, MediaWikiApiErrorException, InterruptedException {
+        UploadFailure previous = null;
+        while (true) {
+            try {
+                MediaUploadResponse response = uploadFile(files, summary, tags, initialWait, maxWait);
+                waitForPage(files, initialWait, maxWait);
+                return response;
+            } catch (UploadFailure failure) {
+                if (previous != null) {
+                    failure.addSuppressed(previous);
+                }
+                Optional<MediaUploadResponse> confirmed = checkUpload(files, summary, failure, initialWait, maxWait);
+                if (confirmed.isPresent()) {
+                    return confirmed.get();
+                }
+                // Missing does not rule out an in-flight publish. Only restart a temporary stash, once, from
+                // offset zero without reusing a possibly advanced filekey.
+                if (!failure.stashing || previous != null) {
+                    throw failure;
+                }
+                previous = failure;
+            }
+        }
+    }
+
+    private Optional<MediaUploadResponse> checkUpload(MediaFileUtils files, String summary, UploadFailure failure,
+            int initialWait, int maxWait) throws UploadFailure, InterruptedException {
+        int wait = initialWait;
+        try {
+            for (int i = 0; i < MAX_RECOVERY_CHECKS; i++) {
+                Thread.sleep(wait);
+                Optional<MediaUploadResponse> confirmed = files.findNewUpload(fileName, summary, failure);
+                if (Thread.interrupted()) {
+                    throw new InterruptedException();
+                }
+                if (confirmed.isPresent() || failure.stashing) {
+                    return confirmed;
+                }
+                wait = Math.min(wait + initialWait, maxWait);
+            }
+        } catch (IOException | MediaWikiApiErrorException lookupError) {
+            failure.addSuppressed(lookupError);
+            throw failure;
+        }
+        return Optional.empty();
+    }
+
+    private void waitForPage(MediaFileUtils files, int initialWait, int maxWait)
+            throws IOException, InterruptedException {
+        String message = "Upload succeeded but the page for " + fileName
+                + " could not be verified. Check the file on the wiki before retrying.";
+        int wait = initialWait;
+        for (int i = 0; i < MAX_PAGE_CHECKS; i++) {
+            try {
+                if (!files.checkIfPageNamesExist(Collections.singletonList(fileName)).isEmpty()) {
+                    return;
+                }
+            } catch (IOException | MediaWikiApiErrorException e) {
+                throw new IOException(message, e);
+            }
+            if (i + 1 < MAX_PAGE_CHECKS) {
+                Thread.sleep(wait);
+                wait = Math.min(wait + initialWait, maxWait);
+            }
+        }
+        throw new IOException(message);
     }
 
     /**

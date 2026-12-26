@@ -43,6 +43,7 @@ import org.openrefine.wikibase.editing.MediaFileUtils.MediaUploadResponse;
 
 public class MediaFileUtilsTest {
 
+    private static final String stashedResponse = "{\"upload\":{\"result\":\"Success\",\"filekey\":\"file.key.1.png\"}}";
     private static final String successfulUploadResponse = "{\"upload\":{\"result\":\"Success\",\"filename\":\"My_test_file.png\",\"pageid\":12345}}";
     private static final String csrfResponse = "{\"batchcomplete\":\"\",\"query\":{\"tokens\":{"
             + "\"csrftoken\":\"6f0da9b0e2626f86c5d862244d5faddd626a6eb2+\\\\\"}}}";
@@ -85,6 +86,25 @@ public class MediaFileUtilsTest {
         return parameters;
     }
 
+    private Map<String, String> makeStashParams(String url) {
+        Map<String, String> parameters = new HashMap<>();
+        parameters.put("action", "upload");
+        parameters.put("filename", "My_test_file.png");
+        parameters.put("token", csrfToken);
+        parameters.put("stash", "1");
+        if (url != null) {
+            parameters.put("url", url);
+        }
+        return parameters;
+    }
+
+    private void mockPublish(ApiConnection connection) throws IOException, MediaWikiApiErrorException {
+        Map<String, String> publish = makeUploadParams();
+        publish.put("filekey", "file.key.1.png");
+        when(connection.sendJsonRequest("POST", publish, null))
+                .thenReturn(ParsingUtilities.mapper.readTree(successfulUploadResponse));
+    }
+
     @Test
     public void testPurge() throws IOException, MediaWikiApiErrorException {
         ApiConnection connection = mock(ApiConnection.class);
@@ -107,9 +127,9 @@ public class MediaFileUtilsTest {
         mockCsrfCall(connection);
 
         // mock file upload request
-        Map<String, String> uploadParams = makeUploadParams();
-        JsonNode uploadJsonResponse = ParsingUtilities.mapper.readTree(
-                successfulUploadResponse);
+        mockPublish(connection);
+        Map<String, String> uploadParams = makeStashParams(null);
+        JsonNode uploadJsonResponse = ParsingUtilities.mapper.readTree(stashedResponse);
         when(connection.sendJsonRequest(eq("POST"), eq(uploadParams), any())).thenReturn(uploadJsonResponse);
 
         MediaFileUtils mediaFileUtils = new MediaFileUtils(connection);
@@ -131,9 +151,9 @@ public class MediaFileUtilsTest {
         mockCsrfCall(connection);
 
         // mock file upload request
-        Map<String, String> uploadParams = makeUploadParams();
-        uploadParams.put("url", url);
-        JsonNode uploadJsonResponse = ParsingUtilities.mapper.readTree(successfulUploadResponse);
+        mockPublish(connection);
+        Map<String, String> uploadParams = makeStashParams(url);
+        JsonNode uploadJsonResponse = ParsingUtilities.mapper.readTree(stashedResponse);
         when(connection.sendJsonRequest("POST", uploadParams, Collections.emptyMap())).thenReturn(uploadJsonResponse);
 
         MediaFileUtils mediaFileUtils = new MediaFileUtils(connection);
@@ -158,21 +178,15 @@ public class MediaFileUtilsTest {
         mockCsrfCall(connection);
 
         // mock request with invalid token
-        Map<String, String> invalidParams = new HashMap<>();
-        invalidParams.put("action", "upload");
-        invalidParams.put("tags", "");
-        invalidParams.put("comment", "my summary");
-        invalidParams.put("filename", "My_test_file.png");
-        invalidParams.put("text", "my wikitext");
+        Map<String, String> invalidParams = makeStashParams(url);
         invalidParams.put("token", "invalid_token");
-        invalidParams.put("url", url);
         when(connection.sendJsonRequest("POST", invalidParams, Collections.emptyMap()))
                 .thenThrow(new TokenErrorException("wrongtoken", "looks bad"));
 
         // mock file upload request
-        Map<String, String> uploadParams = makeUploadParams();
-        uploadParams.put("url", url);
-        JsonNode uploadJsonResponse = ParsingUtilities.mapper.readTree(successfulUploadResponse);
+        mockPublish(connection);
+        Map<String, String> uploadParams = makeStashParams(url);
+        JsonNode uploadJsonResponse = ParsingUtilities.mapper.readTree(stashedResponse);
         when(connection.sendJsonRequest("POST", uploadParams, Collections.emptyMap()))
                 .thenReturn(uploadJsonResponse);
 
@@ -198,8 +212,7 @@ public class MediaFileUtilsTest {
         mockCsrfCall(connection);
 
         // mock file upload request
-        Map<String, String> uploadParams = makeUploadParams();
-        uploadParams.put("url", url);
+        Map<String, String> uploadParams = makeStashParams(url);
         when(connection.sendJsonRequest("POST", uploadParams, Collections.emptyMap())).thenThrow(
                 new MaxlagErrorException("the server is too slow"));
 
