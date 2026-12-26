@@ -314,4 +314,10 @@ public class RangeTests extends GrelTestBase {
         Assert.assertEquals(((Integer[]) (invoke("range", 5, "1", "-2"))), FIVE_AND_THREE);
     }
 
+    @Test
+    public void testRangeWholeNumberDoubleSingleArg() {
+        // range(5.0) should behave like range(5), e.g. for value.toNumber() on "5.0"
+        Assert.assertEquals(((Integer[]) (invoke("range", 5.0))), new Integer[] { 0, 1, 2, 3, 4 });
+        Assert.assertEquals(((Integer[]) (invoke("range", -2.0))), EMPTY_ARRAY);
+    }
 }
