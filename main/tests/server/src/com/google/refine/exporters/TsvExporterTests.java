@@ -33,6 +33,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 package com.google.refine.exporters;
 
+import static com.google.refine.exporters.ExporterDateTestUtils.PER_COLUMN_OPTIONS;
+import static com.google.refine.exporters.ExporterDateTestUtils.createDateGrid;
+import static com.google.refine.exporters.ExporterDateTestUtils.dateOptions;
+import static com.google.refine.exporters.ExporterDateTestUtils.expectedDate;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -41,6 +45,8 @@ import static org.testng.Assert.assertThrows;
 
 import java.io.IOException;
 import java.io.StringWriter;
+import java.text.DateFormat;
+import java.util.Locale;
 import java.util.Properties;
 
 import org.slf4j.LoggerFactory;
@@ -210,6 +216,55 @@ public class TsvExporterTests extends RefineTest {
                 "row0cell0\trow0cell1\trow0cell2\n" +
                 "row1cell0\t\trow1cell2\n" +
                 "\trow2cell1\trow2cell2\n");
+    }
+
+    @Test(dataProvider = "dateFormats", dataProviderClass = ExporterDateTestUtils.class)
+    public void exportDateFormats(String format, boolean omitTime, int style) throws IOException {
+        createDateGrid(project, 1);
+        when(options.getProperty("options")).thenReturn(dateOptions(format, omitTime));
+
+        SUT.export(project, options, engine, writer);
+
+        String expected = expectedDate(style, omitTime, Locale.getDefault(Locale.Category.FORMAT));
+        assertEqualsSystemLineEnding(writer.toString(), "column0\n" + expected + "\n");
+    }
+
+    @Test
+    public void exportDateLocaleSpecificFormat() throws IOException {
+        Locale original = Locale.getDefault(Locale.Category.FORMAT);
+        Locale.setDefault(Locale.Category.FORMAT, Locale.GERMANY);
+        try {
+            createDateGrid(project, 1);
+            when(options.getProperty("options")).thenReturn(dateOptions("locale-short", true));
+
+            SUT.export(project, options, engine, writer);
+
+            Assert.assertEquals(expectedDate(DateFormat.SHORT, true, Locale.GERMANY), "15.03.23");
+            assertEqualsSystemLineEnding(writer.toString(), "column0\n" + "15.03.23" + "\n");
+        } finally {
+            Locale.setDefault(Locale.Category.FORMAT, original);
+        }
+    }
+
+    @Test
+    public void exportDateDefaultIsIso8601() throws IOException {
+        createDateGrid(project, 1);
+
+        SUT.export(project, options, engine, writer);
+
+        String expected = "2023-03-15T13:45:30Z";
+        assertEqualsSystemLineEnding(writer.toString(), "column0\n" + expected + "\n");
+    }
+
+    @Test
+    public void exportDifferentDateFormatsPerColumn() throws IOException {
+        createDateGrid(project, 3);
+        when(options.getProperty("options")).thenReturn(PER_COLUMN_OPTIONS);
+
+        SUT.export(project, options, engine, writer);
+
+        String longDate = expectedDate(DateFormat.LONG, false, Locale.getDefault(Locale.Category.FORMAT));
+        assertEqualsSystemLineEnding(writer.toString(), "column0\tcolumn1\tcolumn2\n2023-03-15\t" + longDate + "\t15/03/2023\n");
     }
 
     // helper methods
