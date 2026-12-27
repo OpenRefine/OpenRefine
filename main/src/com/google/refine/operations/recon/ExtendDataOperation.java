@@ -203,7 +203,7 @@ public class ExtendDataOperation extends EngineDependentOperation {
             _engineConfig = engineConfig;
             _historyEntryID = HistoryEntry.allocateID();
 
-            _job = new ReconciledDataExtensionJob(_extension, _endpoint);
+            _job = new ReconciledDataExtensionJob(_extension, _endpoint, _identifierSpace);
         }
 
         @Override

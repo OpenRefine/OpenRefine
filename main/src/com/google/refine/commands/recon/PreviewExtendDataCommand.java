@@ -108,11 +108,13 @@ public class PreviewExtendDataCommand extends Command {
 
             // get the endpoint to extract data from
             String endpoint = null;
+            String identifierSpace = null;
             ReconConfig cfg = column.getReconConfig();
             if (cfg != null &&
                     cfg instanceof StandardReconConfig) {
                 StandardReconConfig scfg = (StandardReconConfig) cfg;
                 endpoint = scfg.service;
+                identifierSpace = scfg.identifierSpace;
             } else {
                 respond(response,
                         "{ \"code\" : \"error\", \"message\" : \"This column has not been reconciled with a standard service.\" }");
@@ -140,7 +142,7 @@ public class PreviewExtendDataCommand extends Command {
             }
 
             Map<String, ReconCandidate> reconCandidateMap = new HashMap<String, ReconCandidate>();
-            ReconciledDataExtensionJob job = new ReconciledDataExtensionJob(config, endpoint);
+            ReconciledDataExtensionJob job = new ReconciledDataExtensionJob(config, endpoint, identifierSpace);
             Map<String, DataExtension> map = job.extend(ids, reconCandidateMap);
             List<List<Object>> rows = new ArrayList<>();
 

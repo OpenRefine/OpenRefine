@@ -35,6 +35,8 @@ package com.google.refine.operations.recon;
 
 import static org.mockito.Mockito.mock;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 import java.io.IOException;
 import java.io.Serializable;
@@ -67,6 +69,7 @@ import org.testng.annotations.Test;
 import com.google.refine.RefineTest;
 import com.google.refine.browsing.Engine;
 import com.google.refine.browsing.EngineConfig;
+import com.google.refine.expr.EvalError;
 import com.google.refine.model.Cell;
 import com.google.refine.model.ColumnsDiff;
 import com.google.refine.model.ModelException;
@@ -352,6 +355,76 @@ public class ExtendDataOperationTests extends RefineTest {
             Assert.assertTrue(project.columnModel.getColumnByName("ISO 3166-1 alpha-2 code").getSourceReconConfig() != null);
 
         }
+    }
+
+    /**
+     * Identifiers with stray characters are not sent to the service, and a warning is stored in the new columns instead
+     * of leaving them blank (#7440).
+     */
+    @Test
+    public void testInvalidIdentifiersGetWarning() throws Exception {
+        Cell invalidCell = reconciledCell("Japan", "Q17 ");
+        project.rows.get(1).setCell(0, invalidCell);
+
+        DataExtensionConfig extension = DataExtensionConfig
+                .reconstruct("{\"properties\":[{\"id\":\"P297\",\"name\":\"ISO 3166-1 alpha-2 code\"}]}");
+
+        try (MockWebServer server = new MockWebServer()) {
+            server.start();
+            server.setDispatcher(dispatcher);
+
+            mockHttpCall("{\"ids\":[\"Q863\",\"Q794\",\"Q30\"],\"properties\":[{\"id\":\"P297\"}]}",
+                    "{"
+                            + "\"rows\": {"
+                            + "    \"Q794\": {\"P297\": [{\"str\": \"IR\"}]},"
+                            + "    \"Q863\": {\"P297\": []},"
+                            + "    \"Q30\": {\"P297\": [{\"str\": \"US\"}]}"
+                            + "},"
+                            + "\"meta\": ["
+                            + "   {\"name\": \"ISO 3166-1 alpha-2 code\", \"id\": \"P297\"}"
+                            + "]}");
+
+            EngineDependentOperation op = new ExtendDataOperation(engine_config,
+                    "country",
+                    server.url("/reconcile").url().toString(),
+                    RECON_IDENTIFIER_SPACE,
+                    RECON_SCHEMA_SPACE,
+                    extension,
+                    1,
+                    List.of("ISO 3166-1 alpha-2 code"));
+
+            runOperation(op, project);
+
+            Project expectedProject = createProject(
+                    new String[] { "country", "ISO 3166-1 alpha-2 code" },
+                    new Serializable[][] {
+                            { reconCell1, "IR" },
+                            { invalidCell, new EvalError("Invalid identifier: \"Q17 \"") },
+                            { reconCell3, null },
+                            { reconCell4, "US" },
+                    });
+            assertProjectEquals(project, expectedProject);
+        }
+    }
+
+    @Test
+    public void testIdentifierValidation() {
+        assertTrue(ReconciledDataExtensionJob.isValidIdentifier("Q42", RECON_IDENTIFIER_SPACE));
+        assertTrue(ReconciledDataExtensionJob.isValidIdentifier("P31", RECON_IDENTIFIER_SPACE));
+        assertTrue(ReconciledDataExtensionJob.isValidIdentifier("L7-F2", RECON_IDENTIFIER_SPACE));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier("Q42 ", RECON_IDENTIFIER_SPACE));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier(" Q42", RECON_IDENTIFIER_SPACE));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier("Q42.", RECON_IDENTIFIER_SPACE));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier("q42", RECON_IDENTIFIER_SPACE));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier("Q042", RECON_IDENTIFIER_SPACE));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier("", RECON_IDENTIFIER_SPACE));
+
+        // other services only get the generic checks
+        assertTrue(ReconciledDataExtensionJob.isValidIdentifier("some id", "http://example.com/ids/"));
+        assertTrue(ReconciledDataExtensionJob.isValidIdentifier("Q42.", null));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier("abc\t", null));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier("ab\u0000c", null));
+        assertFalse(ReconciledDataExtensionJob.isValidIdentifier("   ", null));
     }
 
     @Test
