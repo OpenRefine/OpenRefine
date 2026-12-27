@@ -173,7 +173,7 @@ public class ReconJudgeSimilarCellsOperation extends EngineDependentMassCellOper
 
             int _cellIndex;
             List<CellChange> _cellChanges;
-            Recon _sharedNewRecon = null;
+            SharedNewReconBuilder _sharedNewReconBuilder = null;
             Map<Long, Recon> _dupReconMap = new HashMap<Long, Recon>();
             long _historyEntryID;
 
@@ -191,7 +191,9 @@ public class ReconJudgeSimilarCellsOperation extends EngineDependentMassCellOper
 
             @Override
             public void end(Project project) {
-                // nothing to do
+                if (_sharedNewReconBuilder != null) {
+                    _sharedNewReconBuilder.finish();
+                }
             }
 
             @Override
@@ -203,23 +205,18 @@ public class ReconJudgeSimilarCellsOperation extends EngineDependentMassCellOper
                     if (_similarValue.equals(value)) {
                         Recon recon = null;
                         if (_judgment == Judgment.New && _shareNewTopics) {
-                            if (_sharedNewRecon == null) {
+                            if (_sharedNewReconBuilder == null) {
+                                Recon sharedRecon;
                                 if (reconConfig != null) {
-                                    _sharedNewRecon = reconConfig.createNewRecon(_historyEntryID);
+                                    sharedRecon = reconConfig.createNewRecon(_historyEntryID);
                                 } else {
-                                    // This should only happen if we are creating new cells
-                                    // in a column that has not been reconciled before.
-                                    // In that case, we do not know which reconciliation service
-                                    // to use, so we fall back on the default one.
-                                    _sharedNewRecon = new Recon(_historyEntryID, null, null);
+                                    // Fall back to existing cell metadata if available, or default Recon spaces
+                                    // when creating new items in a column without a saved ReconConfig.
+                                    sharedRecon = new Recon(_historyEntryID, null, null);
                                 }
-                                _sharedNewRecon.judgment = Judgment.New;
-                                _sharedNewRecon.judgmentBatchSize = 0;
-                                _sharedNewRecon.judgmentAction = "similar";
+                                _sharedNewReconBuilder = new SharedNewReconBuilder(sharedRecon, "similar", reconConfig == null);
                             }
-                            _sharedNewRecon.judgmentBatchSize++;
-
-                            recon = _sharedNewRecon;
+                            recon = _sharedNewReconBuilder.addCellRecon(cell.recon);
                         } else {
                             if (_dupReconMap.containsKey(cell.recon.id)) {
                                 recon = _dupReconMap.get(cell.recon.id);
