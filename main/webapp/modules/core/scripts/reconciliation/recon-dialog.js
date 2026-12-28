@@ -60,7 +60,7 @@ ReconDialog.prototype._createDialog = function() {
   this._elmts.cancelButton.on('click',function() { self._dismiss(); });
   this._elmts.nextButton.on('click',function() { 
     if(self._record){
-    self._nextDialog(self._column, self._selectedServiceRecordIndex, self._serviceRecords, self._record, self.previousRecord);
+      self._refreshSelectedService();
     }
     else{
       var message = document.getElementById('popup-message');
@@ -75,6 +75,26 @@ ReconDialog.prototype._createDialog = function() {
   this._level = DialogSystem.showDialog(dialog);
   this._populateDialog(self.previousRecordURL);
 
+};
+
+ReconDialog.prototype._refreshSelectedService = function() {
+  var self = this;
+  var record = this._record;
+  var button = this._elmts.nextButton;
+  button.prop('disabled', true).text($.i18n('core-recon/contact-service') + '...');
+
+  ReconciliationManager.refreshStandardService(record.service).done(function(service) {
+    record.service = service;
+    if (button[0].isConnected && self._record === record) {
+      self._nextDialog(self._column, self._selectedServiceRecordIndex, self._serviceRecords, record, self.previousRecord);
+    }
+  }).fail(function() {
+    if (button[0].isConnected && self._record === record) {
+      DialogSystem.alert($.i18n('core-recon/error-contact') + ': ' + record.service.url);
+    }
+  }).always(function() {
+    button.prop('disabled', false).html($.i18n('core-buttons/next'));
+  });
 };
 
 

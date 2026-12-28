@@ -62,6 +62,27 @@ ReconciliationManager.registerService = function(service) {
   return ReconciliationManager.customServices.length - 1;
 };
 
+ReconciliationManager._fetchStandardService = function(url) {
+  var fetchManifest = function(mode) {
+    return $.ajax(url, { dataType: mode, timeout: 5000 }).then(function(data) {
+      if (!data || typeof data.name !== "string") {
+        throw new Error("Invalid reconciliation service manifest");
+      }
+      data.url = url;
+      data.ui = {
+        handler: "ReconStandardServicePanel",
+        access: mode
+      };
+      return data;
+    });
+  };
+
+  // Try CORS first and keep supporting legacy JSONP services.
+  return fetchManifest("json").then(null, function() {
+    return fetchManifest("jsonp");
+  });
+};
+
 ReconciliationManager.registerStandardService = function(url, f, silent) {
 
   if (ReconciliationManager._urlMap.hasOwnProperty(url)) {
@@ -77,14 +98,8 @@ ReconciliationManager.registerStandardService = function(url, f, silent) {
     dismissBusy =  DialogSystem.showBusy($.i18n('core-recon/contact-service')+"...");
   }
 
-  var registerService = function(data, mode) {
-    data.url = url;
-    data.ui = {
-      "handler" : "ReconStandardServicePanel",
-      "access" : mode
-    };
-
-    index = ReconciliationManager.customServices.length + 
+  ReconciliationManager._fetchStandardService(url).done(function(data) {
+    var index = ReconciliationManager.customServices.length +
       ReconciliationManager.standardServices.length;
 
     ReconciliationManager.standardServices.push(data);
@@ -97,35 +112,28 @@ ReconciliationManager.registerStandardService = function(url, f, silent) {
     if (f) {
       f(index);
     }
-  };
+  }).fail(function(jqXHR, textStatus, errorThrown) {
+    if (!silent) {
+      dismissBusy();
+      alert($.i18n('core-recon/error-contact')+': ' + (errorThrown || jqXHR) + ' - ' + url);
+    }
+  });
+};
 
-  // First, try with CORS (default "json" dataType)
-  $.ajax(
-    url,
-    { "dataType" : "json",
-    "timeout":5000
-     }
-  )
-  .done(function(data, textStatus, jqXHR) {
-    registerService(data, "json");
-  })
-  .fail(function(jqXHR, textStatus, errorThrown) {
-    // If it fails, try with JSONP
-    $.ajax(
-        url,
-        { "dataType" : "jsonp",
-           "timeout": 5000
-        }
-    )
-    .done(function(data, textStatus, jqXHR) {
-      registerService(data, "jsonp");
-    })
-    .fail(function(jqXHR, textStatus, errorThrown) {
-        if (!silent) {
-          dismissBusy(); 
-          alert($.i18n('core-recon/error-contact')+': ' + textStatus + ' : ' + errorThrown + ' - ' + url);
-        }
-    });
+ReconciliationManager.refreshStandardService = function(service) {
+  if (!ReconciliationManager.standardServices.includes(service)) {
+    return $.Deferred().resolve(service).promise();
+  }
+
+  return ReconciliationManager._fetchStandardService(service.url).then(function(manifest) {
+    var index = ReconciliationManager.standardServices.indexOf(service);
+    if (index === -1) {
+      return ReconciliationManager.getServiceFromUrl(service.url) || service;
+    }
+    ReconciliationManager.standardServices[index] = manifest;
+    ReconciliationManager._rebuildMap();
+    ReconciliationManager.save();
+    return manifest;
   });
 };
 
