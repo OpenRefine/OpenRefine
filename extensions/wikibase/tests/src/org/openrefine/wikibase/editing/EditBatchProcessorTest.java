@@ -26,12 +26,14 @@ package org.openrefine.wikibase.editing;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 
 import java.io.IOException;
@@ -41,6 +43,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.stream.Collectors;
 
 import org.testng.annotations.BeforeMethod;
@@ -62,6 +65,8 @@ import org.wikidata.wdtk.wikibaseapi.WikibaseDataFetcher;
 import org.wikidata.wdtk.wikibaseapi.apierrors.MediaWikiApiErrorException;
 import org.wikidata.wdtk.wikibaseapi.apierrors.MediaWikiErrorMessage;
 
+import com.google.refine.model.Cell;
+import com.google.refine.model.changes.CellAtRow;
 import com.google.refine.util.ParsingUtilities;
 
 import org.openrefine.wikibase.editing.EditBatchProcessor.EditResult;
@@ -92,6 +97,16 @@ public class EditBatchProcessorTest extends WikidataRefineTest {
             + "        \"oldrevid\": 371705,\n"
             + "        \"newrevid\": 371707,\n"
             + "        \"newtimestamp\": \"2018-12-18T16:59:42Z\"\n"
+            + "    }\n"
+            + "}";
+
+    private static final String noChangeEditResponse = "{\n"
+            + "    \"edit\": {\n"
+            + "        \"result\": \"Success\",\n"
+            + "        \"pageid\": 12345,\n"
+            + "        \"title\": \"File:My_test_file.png\",\n"
+            + "        \"contentmodel\": \"wikitext\",\n"
+            + "        \"nochange\": \"\"\n"
             + "    }\n"
             + "}";
 
@@ -500,6 +515,142 @@ public class EditBatchProcessorTest extends WikidataRefineTest {
     }
 
     @Test
+    public void testEditWikitextWithoutChange() throws MediaWikiApiErrorException, IOException, InterruptedException {
+        MediaInfoIdValue unchangedMid = Datamodel.makeWikimediaCommonsMediaInfoIdValue("M12345");
+        MediaInfoIdValue changedMid = Datamodel.makeWikimediaCommonsMediaInfoIdValue("M67890");
+        List<EntityEdit> batch = Arrays.asList(
+                new MediaInfoEditBuilder(unchangedMid).addWikitext("my wikitext").setOverrideWikitext(true)
+                        .addContributingRowId(123).build(),
+                new MediaInfoEditBuilder(changedMid).addWikitext("my wikitext").setOverrideWikitext(true)
+                        .addContributingRowId(124).build());
+        List<MediaInfoDocument> existingDocuments = Arrays.asList(
+                Datamodel.makeMediaInfoDocument(unchangedMid),
+                Datamodel.makeMediaInfoDocument(changedMid));
+
+        // mock CSRF token fetching
+        String csrfToken = "9dd28471819";
+        Map<String, String> params = new HashMap<>();
+        params.put("action", "query");
+        params.put("meta", "tokens");
+        params.put("type", "csrf");
+        when(connection.sendJsonRequest("POST", params))
+                .thenReturn(ParsingUtilities.mapper.readTree("{\"batchcomplete\":\"\",\"query\":{\"tokens\":{"
+                        + "\"csrftoken\":\"9dd28471819\"}}}"));
+
+        // mock mediainfo document fetching
+        when(fetcher.getEntityDocuments(toMids(existingDocuments))).thenReturn(toMapMediaInfo(existingDocuments));
+
+        // mock page editing: the first page already has the submitted wikitext, the second one does not
+        Map<String, String> editParams = new HashMap<>();
+        editParams.put("action", "edit");
+        editParams.put("tags", "my-tag");
+        editParams.put("summary", summary);
+        editParams.put("pageid", "12345");
+        editParams.put("text", "my wikitext");
+        editParams.put("token", csrfToken);
+        editParams.put("bot", "true");
+        when(connection.sendJsonRequest("POST", editParams))
+                .thenReturn(ParsingUtilities.mapper.readTree(noChangeEditResponse));
+        Map<String, String> secondEditParams = new HashMap<>(editParams);
+        secondEditParams.put("pageid", "67890");
+        when(connection.sendJsonRequest("POST", secondEditParams))
+                .thenReturn(ParsingUtilities.mapper.readTree(successfulEditResponse));
+
+        // Run the processor
+        EditBatchProcessor processor = new EditBatchProcessor(fetcher, editor, connection, batch, library, summary, maxlag, tags, 50,
+                60);
+        EditResult unchangedResult = processor.performEdit();
+        assertNull(unchangedResult.getErrorCode());
+        assertNull(unchangedResult.getErrorMessage());
+        assertEquals(unchangedResult.getLastRevisionId(), OptionalLong.empty());
+
+        // the remaining edits are still made
+        assertEquals(processor.remainingEdits(), 1);
+        EditResult changedResult = processor.performEdit();
+        assertNull(changedResult.getErrorCode());
+        assertEquals(changedResult.getLastRevisionId(), OptionalLong.of(371707L));
+        assertEquals(processor.remainingEdits(), 0);
+    }
+
+    @Test
+    public void testEditStructuredDataWithUnchangedWikitext() throws Exception {
+        MediaInfoIdValue mid = Datamodel.makeWikimediaCommonsMediaInfoIdValue("M12345");
+        MediaInfoIdValue nextMid = Datamodel.makeWikimediaCommonsMediaInfoIdValue("M67890");
+        MonolingualTextValue label = Datamodel.makeMonolingualTextValue("village in Nepal", "en");
+        List<EntityEdit> batch = Arrays.asList(
+                new MediaInfoEditBuilder(mid).addLabel(label, true).addWikitext("my wikitext").setOverrideWikitext(true)
+                        .addContributingRowId(123).build(),
+                new MediaInfoEditBuilder(nextMid).addLabel(label, true).addContributingRowId(124).build());
+        mockMediaInfoDocuments(
+                Datamodel.makeMediaInfoDocument(mid).withRevisionId(1000L),
+                Datamodel.makeMediaInfoDocument(nextMid).withRevisionId(2000L));
+        when(editor.editEntityDocument(any(), anyBoolean(), any(), any()))
+                .thenReturn(new EditingResult(1001L))
+                .thenReturn(new EditingResult(2001L));
+        mockWikitextEdit("12345", noChangeEditResponse);
+
+        EditBatchProcessor processor = new EditBatchProcessor(fetcher, editor, connection, batch, library, summary, maxlag, tags, 50,
+                60);
+
+        // the revision created by the structured data edit is still reported
+        EditResult result = processor.performEdit();
+        assertNull(result.getErrorCode());
+        assertEquals(result.getBaseRevisionId(), 1000L);
+        assertEquals(result.getLastRevisionId(), OptionalLong.of(1001L));
+        assertEquals(formatResult(result), Collections.singletonList(
+                new CellAtRow(123, new Cell("https://commons.wikimedia.org/w/index.php?diff=prev&oldid=1001", null))));
+
+        // the remaining edits are still made
+        EditResult nextResult = processor.performEdit();
+        assertNull(nextResult.getErrorCode());
+        assertEquals(nextResult.getLastRevisionId(), OptionalLong.of(2001L));
+        assertEquals(processor.remainingEdits(), 0);
+    }
+
+    @Test
+    public void testEditUnchangedStructuredDataAndWikitext() throws Exception {
+        MediaInfoIdValue mid = Datamodel.makeWikimediaCommonsMediaInfoIdValue("M12345");
+        MonolingualTextValue label = Datamodel.makeMonolingualTextValue("village in Nepal", "en");
+        // the label is only added if there is none yet, so there is no structured data to change
+        List<EntityEdit> batch = Collections.singletonList(
+                new MediaInfoEditBuilder(mid).addLabel(label, false).addWikitext("my wikitext").setOverrideWikitext(true)
+                        .addContributingRowId(123).build());
+        mockMediaInfoDocuments(
+                Datamodel.makeMediaInfoDocument(mid).withLabel(label).withRevisionId(1000L));
+        mockWikitextEdit("12345", noChangeEditResponse);
+
+        EditBatchProcessor processor = new EditBatchProcessor(fetcher, editor, connection, batch, library, summary, maxlag, tags, 50,
+                60);
+        EditResult result = processor.performEdit();
+
+        verify(editor, times(0)).editEntityDocument(any(), anyBoolean(), any(), any());
+        assertNull(result.getErrorCode());
+        assertEquals(result.getLastRevisionId(), OptionalLong.empty());
+        assertEquals(formatResult(result), Collections.emptyList());
+    }
+
+    @Test
+    public void testEditStructuredDataAndWikitext() throws Exception {
+        MediaInfoIdValue mid = Datamodel.makeWikimediaCommonsMediaInfoIdValue("M12345");
+        MonolingualTextValue label = Datamodel.makeMonolingualTextValue("village in Nepal", "en");
+        List<EntityEdit> batch = Collections.singletonList(
+                new MediaInfoEditBuilder(mid).addLabel(label, true).addWikitext("my wikitext").setOverrideWikitext(true)
+                        .addContributingRowId(123).build());
+        mockMediaInfoDocuments(
+                Datamodel.makeMediaInfoDocument(mid).withRevisionId(1000L));
+        when(editor.editEntityDocument(any(), anyBoolean(), any(), any())).thenReturn(new EditingResult(1001L));
+        mockWikitextEdit("12345", successfulEditResponse);
+
+        EditBatchProcessor processor = new EditBatchProcessor(fetcher, editor, connection, batch, library, summary, maxlag, tags, 50,
+                60);
+        EditResult result = processor.performEdit();
+
+        // the wikitext is edited last, so this is the latest revision
+        assertNull(result.getErrorCode());
+        assertEquals(result.getLastRevisionId(), OptionalLong.of(371707L));
+    }
+
+    @Test
     public void testNewFileVersion()
             throws InterruptedException, MediaWikiApiErrorException, IOException {
         MediaInfoIdValue mid = Datamodel.makeWikimediaCommonsMediaInfoIdValue("M12345");
@@ -576,5 +727,24 @@ public class EditBatchProcessorTest extends WikidataRefineTest {
 
     private List<String> toMids(List<MediaInfoDocument> firstBatch) {
         return firstBatch.stream().map(doc -> doc.getEntityId().getId()).collect(Collectors.toList());
+    }
+
+    private void mockMediaInfoDocuments(MediaInfoDocument... documents) throws Exception {
+        List<MediaInfoDocument> documentList = Arrays.asList(documents);
+        when(fetcher.getEntityDocuments(toMids(documentList))).thenReturn(toMapMediaInfo(documentList));
+    }
+
+    private void mockWikitextEdit(String pageId, String response) throws Exception {
+        when(connection.sendJsonRequest(eq("POST"), argThat(params -> params != null && "query".equals(params.get("action")))))
+                .thenReturn(ParsingUtilities.mapper.readTree("{\"query\":{\"tokens\":{\"csrftoken\":\"9dd28471819\"}}}"));
+        when(connection.sendJsonRequest(eq("POST"),
+                argThat(params -> params != null && "edit".equals(params.get("action")) && pageId.equals(params.get("pageid")))))
+                .thenReturn(ParsingUtilities.mapper.readTree(response));
+    }
+
+    private List<CellAtRow> formatResult(EditResult result) {
+        EditResultsFormatter formatter = new EditResultsFormatter("https://commons.wikimedia.org/w/api.php");
+        formatter.add(result);
+        return formatter.toCells();
     }
 }
