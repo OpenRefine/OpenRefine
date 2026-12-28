@@ -46,8 +46,10 @@ import org.slf4j.LoggerFactory;
 import com.google.refine.ProjectManager;
 import com.google.refine.ProjectMetadata;
 import com.google.refine.RefineServlet;
+import com.google.refine.extension.database.duckdb.DuckDBDatabaseService;
 import com.google.refine.extension.database.model.DatabaseColumn;
 import com.google.refine.extension.database.model.DatabaseQueryInfo;
+import com.google.refine.extension.database.sqlite.SQLiteDatabaseService;
 import com.google.refine.importers.TabularImportingParserBase;
 import com.google.refine.importing.DefaultImportingController;
 import com.google.refine.importing.ImportingController;
@@ -398,10 +400,12 @@ public class DatabaseImportController extends DefaultImportingController impleme
 
         String query = request.getParameter("query");
         logger.debug("jdbcConfig::{}, query::{}", jdbcConfig, query);
+        boolean fileBasedDatabase = SQLiteDatabaseService.DB_NAME.equalsIgnoreCase(jdbcConfig.getDatabaseType())
+                || DuckDBDatabaseService.DB_NAME.equalsIgnoreCase(jdbcConfig.getDatabaseType());
         if (jdbcConfig.getDatabaseHost() == null || jdbcConfig.getDatabaseName() == null
                 || jdbcConfig.getDatabasePassword() == null || jdbcConfig.getDatabaseType() == null
                 || jdbcConfig.getDatabaseUser() == null || query == null
-                || (jdbcConfig.getDatabasePort() == 0 && !"SQLite".equalsIgnoreCase(jdbcConfig.getDatabaseType()))) {
+                || (jdbcConfig.getDatabasePort() == 0 && !fileBasedDatabase)) {
             logger.debug("Missing Database Configuration::{}", jdbcConfig);
             return null;
         }
