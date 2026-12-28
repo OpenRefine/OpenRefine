@@ -1,11 +1,19 @@
 describe(__filename, function () {
+  it('Focuses the new column name before the URL expression', function () {
+    cy.loadAndVisitProject('food.mini');
+    cy.columnActionClick('Shrt_Desc', ['Edit column', 'Add column by fetching URLs…']);
+    cy.waitForDialogPanel();
+
+    cy.focused().should('have.attr', 'bind', 'columnNameInput');
+  });
+
   it('Ensure new column is added based on previous column in GREL', function () {
     cy.loadAndVisitProject('food.mini');
 
     cy.columnActionClick('Shrt_Desc', ['Edit column', 'Add column based on this column…']);
     cy.waitForDialogPanel();
 
-    cy.get('input[bind="columnNameInput"]').type('Test_GREL_toLower');
+    cy.focused().should('have.attr', 'bind', 'columnNameInput').type('Test_GREL_toLower');
     cy.typeExpression('value.toLowercase()');
     cy.get('.expression-preview-table-wrapper tr:nth-child(2) td:last-child').should('to.contain', 'butter,with salt');
     cy.confirmDialogPanel();
