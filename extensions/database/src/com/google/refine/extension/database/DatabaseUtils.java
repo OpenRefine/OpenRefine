@@ -105,11 +105,11 @@ public class DatabaseUtils {
             return savedConnectionContainer.getSavedConnections();
 
         } catch (JsonParseException e) {
-            logger.error("JsonParseException: {}", e);
+            logger.error("JsonParseException: ", e);
         } catch (JsonMappingException e) {
-            logger.error("JsonMappingException: {}", e);
+            logger.error("JsonMappingException: ", e);
         } catch (IOException e) {
-            logger.error("IOException: {}", e);
+            logger.error("IOException: ", e);
         }
         return null;
     }
@@ -176,14 +176,11 @@ public class DatabaseUtils {
             mapper.writerWithDefaultPrettyPrinter().writeValue(new File(savedConnectionFile), savedConnectionContainer);
 
         } catch (JsonGenerationException e1) {
-            logger.error("JsonGenerationException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonGenerationException: ", e1);
         } catch (JsonMappingException e1) {
-            logger.error("JsonMappingException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonMappingException: ", e1);
         } catch (IOException e1) {
-            logger.error("IOException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("IOException: ", e1);
         }
     }
 
@@ -192,9 +189,7 @@ public class DatabaseUtils {
      */
     @Deprecated(since = "3.10")
     public static void deleteAllSavedConnections() {
-        if (logger.isDebugEnabled()) {
-            logger.debug("delete All Saved Connections called...");
-        }
+        logger.debug("delete All Saved Connections called...");
 
         try {
 
@@ -217,14 +212,11 @@ public class DatabaseUtils {
             mapper.writerWithDefaultPrettyPrinter().writeValue(new File(savedConnectionFile), savedConnectionContainer);
 
         } catch (JsonGenerationException e1) {
-            logger.error("JsonGenerationException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonGenerationException: ", e1);
         } catch (JsonMappingException e1) {
-            logger.error("JsonMappingException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonMappingException: ", e1);
         } catch (IOException e1) {
-            logger.error("IOException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("IOException: ", e1);
         }
 
     }
@@ -235,9 +227,7 @@ public class DatabaseUtils {
      * @param connectionName
      */
     public static void deleteSavedConnections(String connectionName) {
-        if (logger.isDebugEnabled()) {
-            logger.debug("deleteSavedConnections called with: {}", connectionName);
-        }
+        logger.debug("deleteSavedConnections called with: {}", connectionName);
 
         try {
 
@@ -267,14 +257,11 @@ public class DatabaseUtils {
             mapper.writerWithDefaultPrettyPrinter().writeValue(new File(savedConnectionFile), savedConnectionContainer);
 
         } catch (JsonGenerationException e1) {
-            logger.error("JsonGenerationException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonGenerationException: ", e1);
         } catch (JsonMappingException e1) {
-            logger.error("JsonMappingException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("JsonMappingException: ", e1);
         } catch (IOException e1) {
-            logger.error("IOException: {}", e1);
-            // e1.printStackTrace();
+            logger.error("IOException: ", e1);
         }
     }
 
@@ -284,9 +271,7 @@ public class DatabaseUtils {
      * @param jdbcConfig
      */
     public static void editSavedConnections(DatabaseConfiguration jdbcConfig) {
-        if (logger.isDebugEnabled()) {
-            logger.debug("Edit SavedConnections called with: {}", jdbcConfig);
-        }
+        logger.debug("Edit SavedConnections called with: {}", jdbcConfig);
 
         try {
             ObjectMapper mapper = new ObjectMapper();
@@ -313,14 +298,11 @@ public class DatabaseUtils {
             mapper.writerWithDefaultPrettyPrinter().writeValue(new File(savedConnectionFile), savedConnectionContainer);
 
         } catch (JsonGenerationException e1) {
-            logger.error("JsonGenerationException: {}", e1);
-            e1.printStackTrace();
+            logger.error("JsonGenerationException: ", e1);
         } catch (JsonMappingException e1) {
-            logger.error("JsonMappingException: {}", e1);
-            e1.printStackTrace();
+            logger.error("JsonMappingException: ", e1);
         } catch (IOException e1) {
-            logger.error("IOException: {}", e1);
-            e1.printStackTrace();
+            logger.error("IOException: ", e1);
         }
     }
 

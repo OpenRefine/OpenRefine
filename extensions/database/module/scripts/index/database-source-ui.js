@@ -203,6 +203,7 @@ Refine.DatabaseSourceUI.prototype.validateQuery = function(query) {
 };
 
 Refine.DatabaseSourceUI.prototype._updateDatabaseType = function(databaseType) {
+  // TODO: Generalize this to be able to use any installed JDBC driver (How do we find what parameters are allowed?)
   if(databaseType === "postgresql") {
       $( "#databaseUser" ).val("postgres");
       $( "#databasePort" ).val("5432");
@@ -220,6 +221,11 @@ Refine.DatabaseSourceUI.prototype._updateDatabaseType = function(databaseType) {
       $( "#databasePort" ).val("0");
       $( "#databaseHost" ).val("na");
     
+  } else if(databaseType === "duckdb") {
+      $( "#databaseUser" ).val("na");
+      $( "#databasePort" ).val("0");
+      $( "#databaseHost" ).val("na");
+    
   } else {
       $( "#databaseUser" ).val("root");
       $( "#databasePort" ).val("3306");
@@ -229,7 +235,7 @@ Refine.DatabaseSourceUI.prototype._updateDatabaseType = function(databaseType) {
   $("div.dbtype-options").hide();
   $("div.dbtype-options.dbt-"+databaseType).show();
   
-  if (databaseType == "sqlite") {
+  if (databaseType == "sqlite" || databaseType == "duckdb") {
     $('#databaseNameLabel').text($.i18n('database-source/databaseFileNameLabel'));
     $('input#initialDatabase').attr('placeholder', $.i18n('database-source/databaseFileNamePlaceholder'));
     

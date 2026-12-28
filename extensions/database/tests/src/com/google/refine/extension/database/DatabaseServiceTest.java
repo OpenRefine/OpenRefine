@@ -8,6 +8,7 @@ import org.testng.Assert;
 import org.testng.annotations.BeforeTest;
 import org.testng.annotations.Test;
 
+import com.google.refine.extension.database.duckdb.DuckDBDatabaseService;
 import com.google.refine.extension.database.mariadb.MariaDBDatabaseService;
 import com.google.refine.extension.database.model.DatabaseColumn;
 import com.google.refine.extension.database.model.DatabaseInfo;
@@ -72,6 +73,14 @@ public class DatabaseServiceTest extends DBExtensionTests {
         Assert.assertEquals(dbService.getClass(), SQLiteDatabaseService.class);
     }
 
+    @Test
+    public void testGetDuckDBDBService() {
+
+        DatabaseService dbService = DatabaseService.get(DuckDBDatabaseService.DB_NAME);
+        Assert.assertNotNull(dbService);
+        Assert.assertEquals(dbService.getClass(), DuckDBDatabaseService.class);
+    }
+
     @Test(groups = { "requiresMySQL" })
     public void testGetConnection() throws DatabaseServiceException {
         DatabaseService dbService = DatabaseService.get(testDbConfig.getDatabaseType());
@@ -129,7 +138,7 @@ public class DatabaseServiceTest extends DBExtensionTests {
     }
 
     @Test(groups = { "requiresMySQL" })
-    public void testGetColumns() throws DatabaseServiceException {
+    public void testGetColumnsList() throws DatabaseServiceException {
         List<DatabaseColumn> dbColumns;
 
         DatabaseService dbService = DatabaseService.get(testDbConfig.getDatabaseType());

@@ -100,7 +100,7 @@ public class PgSQLDatabaseServiceTest extends DBExtensionTests {
     }
 
     @Test
-    public void testGetColumns() throws DatabaseServiceException {
+    public void testGetColumnsList() throws DatabaseServiceException {
         List<DatabaseColumn> dbColumns;
 
         PgSQLDatabaseService pgSqlService = (PgSQLDatabaseService) DatabaseService

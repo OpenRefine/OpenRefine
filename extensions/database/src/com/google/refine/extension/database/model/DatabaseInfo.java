@@ -30,6 +30,7 @@
 package com.google.refine.extension.database.model;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class DatabaseInfo {
@@ -40,11 +41,16 @@ public class DatabaseInfo {
     private String dbProductVersion;
     private String dbProductName;
 
-    private ArrayList<DatabaseColumn> columns;
+    private List<DatabaseColumn> columns;
     private List<DatabaseRow> rows;
 
     public DatabaseInfo() {
-        // TODO Auto-generated constructor stub
+        super();
+    }
+
+    public DatabaseInfo(List<DatabaseColumn> columns, List<DatabaseRow> rows) {
+        this.columns = columns;
+        this.rows = rows;
     }
 
     public List<DatabaseTable> getTables() {
@@ -107,7 +113,16 @@ public class DatabaseInfo {
         this.dbProductName = dbProductName;
     }
 
+    /**
+     * @deprecated since 3.10. Use {@link #setColumns(List)} or, preferably {@link #DatabaseInfo(List, List)}
+     */
+    @Deprecated(since = "3.10")
     public void setColumns(ArrayList<DatabaseColumn> columns) {
+        this.columns = columns;
+
+    }
+
+    public void setColumns(List<DatabaseColumn> columns) {
         this.columns = columns;
 
     }
@@ -117,8 +132,19 @@ public class DatabaseInfo {
 
     }
 
+    @Deprecated(since = "3.10")
     public ArrayList<DatabaseColumn> getColumns() {
-        return columns;
+        if (columns == null) {
+            return null;
+        }
+        return new ArrayList<>(columns);
+    }
+
+    public List<DatabaseColumn> getColumnsList() {
+        if (columns == null) {
+            return null;
+        }
+        return Collections.unmodifiableList(columns);
     }
 
     public List<DatabaseRow> getRows() {

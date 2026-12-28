@@ -30,7 +30,7 @@
 package com.google.refine.extension.database;
 
 import java.io.IOException;
-import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -39,7 +39,6 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,10 +46,12 @@ import org.slf4j.LoggerFactory;
 import com.google.refine.ProjectManager;
 import com.google.refine.ProjectMetadata;
 import com.google.refine.RefineServlet;
-import com.google.refine.commands.HttpUtilities;
+import com.google.refine.extension.database.duckdb.DuckDBDatabaseService;
 import com.google.refine.extension.database.model.DatabaseColumn;
 import com.google.refine.extension.database.model.DatabaseQueryInfo;
+import com.google.refine.extension.database.sqlite.SQLiteDatabaseService;
 import com.google.refine.importers.TabularImportingParserBase;
+import com.google.refine.importing.DefaultImportingController;
 import com.google.refine.importing.ImportingController;
 import com.google.refine.importing.ImportingJob;
 import com.google.refine.importing.ImportingManager;
@@ -58,23 +59,12 @@ import com.google.refine.model.Project;
 import com.google.refine.util.JSONUtilities;
 import com.google.refine.util.ParsingUtilities;
 
-public class DatabaseImportController implements ImportingController {
+public class DatabaseImportController extends DefaultImportingController implements ImportingController {
 
     private static final Logger logger = LoggerFactory.getLogger("DatabaseImportController");
     protected RefineServlet servlet;
     public static int DEFAULT_PREVIEW_LIMIT = 100;
     public static String OPTIONS_KEY = "options";
-
-    @Override
-    public void init(RefineServlet servlet) {
-        this.servlet = servlet;
-    }
-
-    @Override
-    public void doGet(HttpServletRequest request, HttpServletResponse response)
-            throws ServletException, IOException {
-        HttpUtilities.respond(response, "error", "GET not implemented");
-    }
 
     @Override
     public void doPost(HttpServletRequest request, HttpServletResponse response)
@@ -87,25 +77,21 @@ public class DatabaseImportController implements ImportingController {
 
         String subCommand = parameters.get("subCommand");
 
-        if (logger.isDebugEnabled()) {
-            logger.info("doPost::subCommand::{}", subCommand);
-        }
+        logger.info("doPost::subCommand::{}", subCommand);
 
         if ("initialize-parser-ui".equals(subCommand)) {
             doInitializeParserUI(request, response, parameters);
         } else if ("parse-preview".equals(subCommand)) {
             try {
-
                 doParsePreview(request, response, parameters);
-
             } catch (DatabaseServiceException e) {
-                logger.error("doPost::DatabaseServiceException::{}", e);
-                HttpUtilities.respond(response, "error", getDbServiceException(e));
+                logger.error("doPost::DatabaseServiceException::", e);
+                respondStatusError(response, getDbServiceException(e));
             }
         } else if ("create-project".equals(subCommand)) {
             doCreateProject(request, response, parameters);
         } else {
-            HttpUtilities.respond(response, "error", "No such sub command");
+            respondStatusError(response, "No such sub command");
         }
 
     }
@@ -134,9 +120,7 @@ public class DatabaseImportController implements ImportingController {
     private void doInitializeParserUI(HttpServletRequest request, HttpServletResponse response,
             Map<String, String> parameters)
             throws ServletException, IOException {
-        if (logger.isDebugEnabled()) {
-            logger.debug("::doInitializeParserUI::");
-        }
+        logger.debug("::doInitializeParserUI::");
 
         ObjectNode result = ParsingUtilities.mapper.createObjectNode();
         ObjectNode options = ParsingUtilities.mapper.createObjectNode();
@@ -146,12 +130,9 @@ public class DatabaseImportController implements ImportingController {
         JSONUtilities.safePut(options, "skipDataLines", 0);
         JSONUtilities.safePut(options, "storeBlankRows", true);
         JSONUtilities.safePut(options, "storeBlankCellsAsNulls", true);
-        if (logger.isDebugEnabled()) {
-            logger.debug("doInitializeParserUI:::{}", result.toString());
-        }
+        logger.debug("doInitializeParserUI:::{}", result);
 
-        HttpUtilities.respond(response, result.toString());
-
+        respondJSON(response, result);
     }
 
     /**
@@ -174,14 +155,14 @@ public class DatabaseImportController implements ImportingController {
         long jobID = Long.parseLong(parameters.get("jobID"));
         ImportingJob job = ImportingManager.getJob(jobID);
         if (job == null) {
-            HttpUtilities.respond(response, "error", "No such import job");
+            respondStatusError(response, "No such import job");
             return;
         }
 
         DatabaseQueryInfo databaseQueryInfo = getQueryInfo(request);
 
         if (databaseQueryInfo == null) {
-            HttpUtilities.respond(response, "error", "Invalid or missing Query Info");
+            respondStatusError(response, "Invalid or missing Query Info");
         }
 
         job.updating = true;
@@ -189,7 +170,7 @@ public class DatabaseImportController implements ImportingController {
             ObjectNode optionObj = ParsingUtilities.evaluateJsonStringToObjectNode(
                     request.getParameter("options"));
 
-            List<Exception> exceptions = new LinkedList<Exception>();
+            List<Exception> exceptions = new LinkedList<>();
 
             job.prepareNewProject();
 
@@ -201,29 +182,16 @@ public class DatabaseImportController implements ImportingController {
                     DEFAULT_PREVIEW_LIMIT,
                     optionObj,
                     exceptions);
-            Writer w = response.getWriter();
-            JsonGenerator writer = ParsingUtilities.mapper.getFactory().createGenerator(w);
             try {
-                writer.writeStartObject();
-                if (exceptions.size() == 0) {
+                if (exceptions.isEmpty()) {
                     job.project.update(); // update all internal models, indexes, caches, etc.
-                    writer.writeStringField("status", "ok");
+                    respondStatusOk(response);
                 } else {
-                    writer.writeStringField("status", "error");
-                    writer.writeStringField("message", getExceptionString(exceptions));
+                    respondStatusError(response, getExceptionString(exceptions));
                 }
-                writer.writeEndObject();
             } catch (IOException e) {
                 throw new ServletException(e);
-            } finally {
-                writer.flush();
-                writer.close();
-                w.flush();
-                w.close();
             }
-
-        } catch (IOException e) {
-            throw new ServletException(e);
         } finally {
             job.touch();
             job.updating = false;
@@ -231,12 +199,11 @@ public class DatabaseImportController implements ImportingController {
     }
 
     private String getExceptionString(List<Exception> exceptions) {
-        String ex = "";
+        StringBuilder ex = new StringBuilder();
         for (Exception e : exceptions) {
-            ex = ex + e.getLocalizedMessage() + "\n";
+            ex.append(e.getLocalizedMessage()).append("\n");
         }
-        // TODO Auto-generated method stub
-        return ex;
+        return ex.toString();
     }
 
     /**
@@ -271,11 +238,9 @@ public class DatabaseImportController implements ImportingController {
 
         TabularImportingParserBase.readTable(
                 project,
-                metadata,
                 job,
                 new DBQueryResultImportReader(job, databaseService, querySource, columns, dbQueryInfo,
                         DatabaseModuleImpl.getPreviewBatchSize(), DEFAULT_PREVIEW_LIMIT),
-                querySource,
                 limit,
                 options,
                 exceptions);
@@ -301,13 +266,13 @@ public class DatabaseImportController implements ImportingController {
         long jobID = Long.parseLong(parameters.get("jobID"));
         final ImportingJob job = ImportingManager.getJob(jobID);
         if (job == null) {
-            HttpUtilities.respond(response, "error", "No such import job");
+            respondStatusError(response, "No such import job");
             return;
         }
 
         final DatabaseQueryInfo databaseQueryInfo = getQueryInfo(request);
         if (databaseQueryInfo == null) {
-            HttpUtilities.respond(response, "error", "Invalid or missing Query Info");
+            respondStatusError(response, "Invalid or missing Query Info");
         }
 
         job.updating = true;
@@ -327,7 +292,7 @@ public class DatabaseImportController implements ImportingController {
                 public void run() {
                     ProjectMetadata pm = new ProjectMetadata();
                     pm.setName(JSONUtilities.getString(optionObj, "projectName", "Untitled"));
-                    pm.setEncoding(JSONUtilities.getString(optionObj, "encoding", "UTF-8"));
+                    pm.setEncoding(JSONUtilities.getString(optionObj, "encoding", StandardCharsets.UTF_8.name()));
 
                     try {
                         parseCreate(
@@ -339,20 +304,17 @@ public class DatabaseImportController implements ImportingController {
                                 optionObj,
                                 exceptions);
                     } catch (DatabaseServiceException e) {
-                        logger.error("DatabaseImportController::doCreateProject:::run{}", e);
-                        // throw new RuntimeException("DatabaseServiceException::", e);
+                        logger.error("DatabaseImportController::doCreateProject:::run", e);
                     }
 
                     if (!job.canceled) {
-                        if (exceptions.size() > 0) {
+                        if (!exceptions.isEmpty()) {
                             job.setError(exceptions);
                         } else {
                             project.update(); // update all internal models, indexes, caches, etc.
                             ProjectManager.singleton.registerProject(project, pm);
                             job.setState("created-project");
                             job.setProjectID(project.id);
-                            // logger.info("DatabaseImportController::doCreateProject:::run::projectID :{}",
-                            // project.id);
                         }
 
                         job.touch();
@@ -361,7 +323,7 @@ public class DatabaseImportController implements ImportingController {
                 }
             }.start();
 
-            HttpUtilities.respond(response, "ok", "done");
+            respondOkDone(response);
         } catch (IOException e) {
             throw new ServletException(e);
         }
@@ -401,11 +363,9 @@ public class DatabaseImportController implements ImportingController {
 
         TabularImportingParserBase.readTable(
                 project,
-                metadata,
                 job,
                 new DBQueryResultImportReader(job, databaseService, querySource, columns, dbQueryInfo,
                         DatabaseModuleImpl.getCreateBatchSize(), count),
-                querySource,
                 limit,
                 options,
                 exceptions);
@@ -431,7 +391,7 @@ public class DatabaseImportController implements ImportingController {
         try {
             jdbcConfig.setDatabasePort(Integer.parseInt(request.getParameter("databasePort")));
         } catch (NumberFormatException nfE) {
-            logger.error("getQueryInfo :: invalid database port ::{}", nfE);
+            logger.error("getQueryInfo :: invalid database port ::", nfE);
         }
         jdbcConfig.setDatabaseUser(request.getParameter("databaseUser"));
         jdbcConfig.setDatabasePassword(request.getParameter("databasePassword"));
@@ -439,16 +399,14 @@ public class DatabaseImportController implements ImportingController {
         jdbcConfig.setDatabaseSchema(request.getParameter("initialSchema"));
 
         String query = request.getParameter("query");
-        if (logger.isDebugEnabled()) {
-            logger.debug("jdbcConfig::{}, query::{}", jdbcConfig, query);
-        }
+        logger.debug("jdbcConfig::{}, query::{}", jdbcConfig, query);
+        boolean fileBasedDatabase = SQLiteDatabaseService.DB_NAME.equalsIgnoreCase(jdbcConfig.getDatabaseType())
+                || DuckDBDatabaseService.DB_NAME.equalsIgnoreCase(jdbcConfig.getDatabaseType());
         if (jdbcConfig.getDatabaseHost() == null || jdbcConfig.getDatabaseName() == null
                 || jdbcConfig.getDatabasePassword() == null || jdbcConfig.getDatabaseType() == null
                 || jdbcConfig.getDatabaseUser() == null || query == null
-                || (jdbcConfig.getDatabasePort() == 0 && !"SQLite".equalsIgnoreCase(jdbcConfig.getDatabaseType()))) {
-            if (logger.isDebugEnabled()) {
-                logger.debug("Missing Database Configuration::{}", jdbcConfig);
-            }
+                || (jdbcConfig.getDatabasePort() == 0 && !fileBasedDatabase)) {
+            logger.debug("Missing Database Configuration::{}", jdbcConfig);
             return null;
         }
 
