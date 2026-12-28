@@ -139,7 +139,7 @@ function initializeUI(uiState) {
   $("#or-proj-ext").text($.i18n('core-project/extensions'));
 
   $('#project-name-button').on('click',Refine._renameProject);
-  $('#project-permalink-button').on('focus',function() {
+  $('#project-permalink-button').on('focus click',function() {
     this.href = Refine.getPermanentLink();
   });
 
