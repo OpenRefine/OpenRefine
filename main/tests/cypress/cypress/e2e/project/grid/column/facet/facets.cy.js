@@ -345,8 +345,15 @@ describe(__filename, function () {
     cy.get('#refine-tabs-facets .facets-container li:nth-child(1) .facet-body-inner').should('be.visible');
     // collapse the panel
     cy.get('#refine-tabs-facets .facets-container li:nth-child(1) a[bind="minimizeButton"]').click();
-    // Make sure the body is hidden
-    cy.get('#refine-tabs-facets .facets-container li:nth-child(1) .facet-body').should('not.be.visible');
+    // Make sure the body is clipped by the collapsed panel
+    cy.get('#refine-tabs-facets .facets-container li:nth-child(1)').should(($facet) => {
+      const facet = $facet[0];
+      const body = facet.querySelector('.facet-body');
+      expect(getComputedStyle(facet).overflowY).to.equal('hidden');
+      expect(body.getBoundingClientRect().top).to.be.at.least(
+        facet.getBoundingClientRect().top + facet.clientTop + facet.clientHeight
+      );
+    });
   });
 
   it('Test navigating expression history with arrow keys across dialog reopen', function () {

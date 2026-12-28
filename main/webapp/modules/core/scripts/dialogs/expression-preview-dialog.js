@@ -476,7 +476,12 @@ ExpressionPreviewDialog.Widget.prototype._scheduleUpdate = function() {
         window.clearTimeout(this._timerID);
     }
     var self = this;
-    this._timerID = window.setTimeout(function() { self.update(); }, 300);
+    this._timerID = window.setTimeout(function() {
+        self._timerID = null;
+        if ($.contains(document, self._elmts.expressionPreviewTextarea[0])) {
+            self.update();
+        }
+    }, 300);
 };
 
 ExpressionPreviewDialog.Widget.prototype.update = function() {
