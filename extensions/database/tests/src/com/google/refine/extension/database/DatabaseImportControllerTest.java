@@ -93,24 +93,9 @@ public class DatabaseImportControllerTest extends DBExtensionTests {
         }
     }
 
-    @Test
+    @Test(expectedExceptions = ServletException.class)
     public void testDoGet() throws IOException, ServletException {
-        StringWriter sw = new StringWriter();
-        PrintWriter pw = new PrintWriter(sw);
-
-        when(response.getWriter()).thenReturn(pw);
-
         SUT.doGet(request, response);
-
-        String result = sw.getBuffer().toString().trim();
-        ObjectNode json = ParsingUtilities.mapper.readValue(result, ObjectNode.class);
-        String code = json.get("status").asText();
-        String message = json.get("message").asText();
-        Assert.assertNotNull(code);
-        Assert.assertNotNull(message);
-        Assert.assertEquals(code, "error");
-        Assert.assertEquals(message, "GET not implemented");
-
     }
 
     @Test

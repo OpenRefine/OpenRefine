@@ -77,7 +77,7 @@ public class SavedConnectionCommand extends DatabaseCommand {
             }
 
         } catch (Exception e) {
-            logger.error("Exception while loading settings {}", e);
+            logger.error("Exception while loading settings ", e);
         }
     }
 
@@ -275,7 +275,7 @@ public class SavedConnectionCommand extends DatabaseCommand {
 
             writeSavedConnectionResponse(response);
         } catch (Exception e) {
-            logger.error("Exception while loading settings {}", e);
+            logger.error("Exception while loading settings ", e);
         }
 
     }
@@ -339,7 +339,7 @@ public class SavedConnectionCommand extends DatabaseCommand {
             writeSavedConnectionResponse(response);
 
         } catch (Exception e) {
-            logger.error("Exception while loading settings {}", e);
+            logger.error("Exception while loading settings ", e);
         }
     }
 

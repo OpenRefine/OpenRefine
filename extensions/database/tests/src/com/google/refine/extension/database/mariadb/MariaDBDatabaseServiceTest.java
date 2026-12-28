@@ -99,7 +99,7 @@ public class MariaDBDatabaseServiceTest extends DBExtensionTests {
     }
 
     @Test
-    public void testGetColumns() throws DatabaseServiceException {
+    public void testGetColumnsList() throws DatabaseServiceException {
         List<DatabaseColumn> dbColumns;
 
         MariaDBDatabaseService pgSqlService = (MariaDBDatabaseService) DatabaseService

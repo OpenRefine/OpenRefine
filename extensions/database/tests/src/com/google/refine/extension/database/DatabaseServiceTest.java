@@ -129,7 +129,7 @@ public class DatabaseServiceTest extends DBExtensionTests {
     }
 
     @Test(groups = { "requiresMySQL" })
-    public void testGetColumns() throws DatabaseServiceException {
+    public void testGetColumnsList() throws DatabaseServiceException {
         List<DatabaseColumn> dbColumns;
 
         DatabaseService dbService = DatabaseService.get(testDbConfig.getDatabaseType());

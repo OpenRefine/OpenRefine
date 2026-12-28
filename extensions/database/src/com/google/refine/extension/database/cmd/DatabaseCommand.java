@@ -62,6 +62,7 @@ public abstract class DatabaseCommand extends Command {
             try {
                 jdbcConfig.setDatabasePort(Integer.parseInt(dbPort));
             } catch (NumberFormatException nfe) {
+                // TODO: handle exception
             }
         }
 
@@ -70,9 +71,7 @@ public abstract class DatabaseCommand extends Command {
         jdbcConfig.setDatabaseName(request.getParameter("initialDatabase"));
         jdbcConfig.setDatabaseSchema(request.getParameter("initialSchema"));
 
-        if (logger.isDebugEnabled()) {
-            logger.debug("JDBC Configuration: {}", jdbcConfig);
-        }
+        logger.debug("JDBC Configuration: {}", jdbcConfig);
         return jdbcConfig;
     }
 
@@ -86,9 +85,7 @@ public abstract class DatabaseCommand extends Command {
     protected void sendError(int status, HttpServletResponse response, Exception e)
             throws IOException {
 
-        // logger.info("sendError::{}", writer);
         response.sendError(status, e.getMessage());
-
     }
 
     /**
@@ -110,7 +107,7 @@ public abstract class DatabaseCommand extends Command {
 
         message = message + e.getMessage();
 
-        response.sendError(status, e.getMessage());
+        response.sendError(status, message);
 
     }
 

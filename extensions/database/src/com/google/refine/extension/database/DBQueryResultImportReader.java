@@ -182,6 +182,7 @@ public class DBQueryResultImportReader implements TableDataReader {
                             rowOfCells.add(Long.parseLong(text));
                             continue;
                         } catch (NumberFormatException e) {
+                            // TODO: add original string?
                         }
 
                     } else if (col.getType() == DatabaseColumnType.DOUBLE || col.getType() == DatabaseColumnType.FLOAT) {
@@ -192,6 +193,7 @@ public class DBQueryResultImportReader implements TableDataReader {
                                 continue;
                             }
                         } catch (NumberFormatException e) {
+                            // TODO: add original string
                         }
 
                     }

@@ -137,9 +137,7 @@ public class DatabaseModuleImpl extends ButterflyModuleImpl {
         Properties ps = new Properties();
         try {
             if (propFile.exists()) {
-                if (logger.isDebugEnabled()) {
-                    logger.debug("Loading Extension properties ({})", propFile);
-                }
+                logger.debug("Loading Extension properties ({})", propFile);
 
                 try (final BufferedInputStream stream = new BufferedInputStream(new FileInputStream(propFile))) {
                     ps = new Properties();

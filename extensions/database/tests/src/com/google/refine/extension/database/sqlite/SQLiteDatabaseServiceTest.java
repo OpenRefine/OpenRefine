@@ -161,7 +161,7 @@ public class SQLiteDatabaseServiceTest extends DBExtensionTests {
     }
 
     @Test
-    public void testGetColumns() throws DatabaseServiceException {
+    public void testGetColumnsList() throws DatabaseServiceException {
         List<DatabaseColumn> dbColumns;
 
         SQLiteDatabaseService sqliteSqlService = (SQLiteDatabaseService) DatabaseService
