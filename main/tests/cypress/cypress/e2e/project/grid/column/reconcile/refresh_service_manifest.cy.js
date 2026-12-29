@@ -14,14 +14,21 @@ describe('Reconciliation service manifest', () => {
     documentation: 'https://reconcile.example.test/old-docs',
     ui: { handler: 'ReconStandardServicePanel', access: 'json' },
   };
+  const alternateService = {
+    ...savedService,
+    name: 'Alternate reconciliation service',
+    url: 'https://alternate-reconcile.example.test/api',
+  };
   let previousPreference;
 
   beforeEach(() => {
     cy.request(`${Cypress.expose('OPENREFINE_URL')}/command/core/get-preference?name=${preference}`).then(
       ({ body }) => {
         previousPreference = body.value;
-        const services = (JSON.parse(previousPreference) || []).filter(({ url }) => url !== serviceUrl);
-        cy.setPreference(preference, encodeURIComponent(JSON.stringify([...services, savedService])));
+        const services = (JSON.parse(previousPreference) || []).filter(
+          ({ url }) => url !== serviceUrl && url !== alternateService.url
+        );
+        cy.setPreference(preference, encodeURIComponent(JSON.stringify([...services, savedService, alternateService])));
       }
     );
     cy.intercept('POST', '**/command/core/guess-types-of-column?*', {
@@ -90,5 +97,49 @@ describe('Reconciliation service manifest', () => {
         expect(service).to.deep.equal(savedService);
       }
     );
+  });
+
+  it('lets a different service continue while a previous manifest request is pending', () => {
+    let finishFirst;
+    const firstPending = new Cypress.Promise((resolve) => {
+      finishFirst = resolve;
+    });
+    let finishAlternate;
+    const alternatePending = new Cypress.Promise((resolve) => {
+      finishAlternate = resolve;
+    });
+    cy.intercept('GET', serviceUrl, (request) => firstPending.then(() => request.reply({ body: manifest }))).as(
+      'firstManifest'
+    );
+    cy.intercept('GET', alternateService.url, (request) =>
+      alternatePending.then(() =>
+        request.reply({
+          body: {
+            ...manifest,
+            name: alternateService.name,
+            defaultTypes: [{ id: 'alternate', name: 'Alternate type' }],
+          },
+        })
+      )
+    ).as('alternateManifest');
+
+    cy.get('[bind="nextButton"]').click();
+    cy.get('[bind="nextButton"]').should('be.disabled');
+    cy.contains('.recon-service-entry', alternateService.name).click();
+    cy.get('[bind="nextButton"]').should('be.enabled').click();
+    cy.get('[bind="nextButton"]').should('be.disabled');
+
+    cy.then(() => finishFirst());
+    cy.wait('@firstManifest');
+    cy.window()
+      .its('ReconciliationManager.standardServices')
+      .should('deep.include', { ...manifest, url: serviceUrl, ui: savedService.ui });
+    cy.get('[bind="nextButton"]').should('be.disabled');
+    cy.get('@guessTypes.all').should('have.length', 0);
+
+    cy.then(() => finishAlternate());
+    cy.wait('@alternateManifest');
+    cy.wait('@guessTypes');
+    cy.contains('label', 'Alternate type').should('be.visible');
   });
 });
