@@ -70,6 +70,13 @@ Refine.DefaultImportingController.prototype._showParsingPanel = function(hasFile
     this._parsingPanelElmts.projectNameInput[0].value = this._projectName;
   }
 
+  // the panel is created again when coming back from the file selection
+  this._parsingPanelElmts.storeFileNamesCheckbox
+    .prop('checked', this._storeFileNames !== false)
+    .on('change', function() {
+      self._storeFileNames = this.checked;
+    });
+
   this._createProjectUI.showCustomPanel(this._parsingPanel);
 };
 
@@ -101,6 +108,7 @@ Refine.DefaultImportingController.prototype._prepareParsingPanel = function() {
   this._parsingPanelElmts.nextButton.html($.i18n('core-buttons/create-project'));
   $('#or-import-parsopt').text($.i18n('core-index-import/parsing-options'));
   $('#or-import-projname').html($.i18n('core-index-import/project-name'));
+  $('#or-import-storefilenames').text($.i18n('core-index-import/store-file-names'));
   $('#or-import-projtags').html($.i18n('core-index-import/project-tags'));
   $('#or-import-updating').text($.i18n('core-index-import/updating-preview'));
   $('#or-import-parseas').text($.i18n('core-index-import/parse-as'));

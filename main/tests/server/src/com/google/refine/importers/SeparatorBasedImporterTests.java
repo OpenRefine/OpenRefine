@@ -690,6 +690,44 @@ public class SeparatorBasedImporterTests extends ImporterTest {
         Assert.assertTrue(project.rows.stream().allMatch(row -> filename.equals(row.getCell(fileColumnIndex).value)));
     }
 
+    // ---------------------file names in project metadata------------------------
+
+    @Test
+    public void testStoreFileNamesInMetadataByDefault() throws IOException {
+        List<ObjectNode> fileRecords = prepareFileRecords("persons.csv");
+        JSONUtilities.safePut(fileRecords.get(0), "archiveFileName", "persons.zip");
+        ObjectNode options = createOptions(",", -1, 0, 0, 1, false, true);
+
+        parse(SUT, fileRecords, options);
+
+        ArrayNode importOptions = metadata.getImportOptionMetadata();
+        assertEquals(importOptions.size(), 1);
+        assertEquals(importOptions.get(0).get("fileSource").asText(), "persons.csv");
+        assertEquals(importOptions.get(0).get("archiveFileName").asText(), "persons.zip");
+    }
+
+    @Test
+    public void testDoNotStoreFileNamesInMetadata() throws IOException {
+        List<ObjectNode> fileRecords = prepareFileRecords("persons.csv");
+        fileRecords.addAll(prepareFileRecords("persons_with_empty_column.csv"));
+        for (ObjectNode fileRecord : fileRecords) {
+            JSONUtilities.safePut(fileRecord, "archiveFileName", "persons.zip");
+        }
+        ObjectNode options = createOptions(",", -1, 0, 0, 1, false, true);
+        JSONUtilities.safePut(options, "storeFileNames", false);
+        JSONUtilities.safePut(options, "projectName", "persons csv");
+        JSONUtilities.safePut(options, "includeFileSources", true);
+
+        parse(SUT, fileRecords, options);
+
+        ArrayNode importOptions = metadata.getImportOptionMetadata();
+        assertEquals(importOptions.size(), 2);
+        assertFalse(importOptions.toString().contains("persons"), importOptions.toString());
+        assertEquals(importOptions.get(1).get("separator").asText(), ",");
+        // the File column was asked for explicitly, so it is still filled in
+        assertEquals(project.rows.get(0).getCell(0).value, "persons.csv");
+    }
+
     // ---------------------guess separators------------------------
 
     @Test

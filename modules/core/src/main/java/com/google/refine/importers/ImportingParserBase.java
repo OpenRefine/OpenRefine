@@ -45,6 +45,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -176,12 +177,7 @@ abstract public class ImportingParserBase implements ImportingParser {
                     }
                 }
 
-                ObjectNode fileOptions = options.deepCopy();
-                JSONUtilities.safePut(fileOptions, "fileSource", fileSource);
-                JSONUtilities.safePut(fileOptions, "archiveFileName", archiveFileName);
-                // TODO: This will save a separate copy for each file in the import, but they're
-                // going to be mostly the same
-                metadata.appendImportOptionMetadata(fileOptions);
+                appendImportOptions(metadata, options, fileSource, archiveFileName);
             } finally {
                 inputStream.close();
             }
@@ -224,6 +220,46 @@ abstract public class ImportingParserBase implements ImportingParser {
             ObjectNode options,
             List<Exception> exceptions) {
         throw new NotImplementedException();
+    }
+
+    /**
+     * Save the options used to import a file in the project metadata, together with the name of the file. If the option
+     * "storeFileNames" is false, the names of the imported files are left out, and so is the initial project name,
+     * which is derived from them by default.
+     */
+    protected static void appendImportOptions(ProjectMetadata metadata, ObjectNode options, String fileSource,
+            String archiveFileName) {
+        // TODO: This will save a separate copy for each file in the import, but they're
+        // going to be mostly the same
+        ObjectNode fileOptions = options.deepCopy();
+        if (JSONUtilities.getBoolean(options, "storeFileNames", true)) {
+            JSONUtilities.safePut(fileOptions, "fileSource", fileSource);
+            JSONUtilities.safePut(fileOptions, "archiveFileName", archiveFileName);
+        } else {
+            fileOptions.remove("projectName");
+            removeFileNamesFromSheets(fileOptions);
+        }
+        metadata.appendImportOptionMetadata(fileOptions);
+    }
+
+    /**
+     * The spreadsheet importers identify a sheet as "file name#sheet name" and "file name#sheet index".
+     */
+    private static void removeFileNamesFromSheets(ObjectNode fileOptions) {
+        for (JsonNode sheet : fileOptions.path("sheets")) {
+            if (sheet instanceof ObjectNode) {
+                ObjectNode sheetRecord = (ObjectNode) sheet;
+                String nameAndIndex = JSONUtilities.getString(sheetRecord, "fileNameAndSheetIndex", "");
+                String filePrefix = nameAndIndex.substring(0, nameAndIndex.lastIndexOf('#') + 1);
+                String name = JSONUtilities.getString(sheetRecord, "name", "");
+                sheetRecord.remove("fileNameAndSheetIndex");
+                if (!filePrefix.isEmpty() && name.startsWith(filePrefix)) {
+                    JSONUtilities.safePut(sheetRecord, "name", name.substring(filePrefix.length()));
+                } else {
+                    sheetRecord.remove("name");
+                }
+            }
+        }
     }
 
     /**

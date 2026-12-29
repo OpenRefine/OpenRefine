@@ -267,6 +267,31 @@ public class XmlImporterTests extends ImporterTest {
         Assert.assertEquals(project.rows.get(0).getCell(0).value, "xml-sample-format-1.xml");
     }
 
+    @Test
+    public void testDoNotStoreFileNamesInMetadata() throws IOException {
+        FileUtils.writeStringToFile(new File(job.getRawDataDir(), "test-file.xml"), getSample(), "UTF-8");
+        List<ObjectNode> fileRecords = new ArrayList<>();
+        fileRecords.add(ParsingUtilities.evaluateJsonStringToObjectNode(
+                "{\"location\": \"test-file.xml\",\"fileName\": \"test-file.xml\",\"archiveFileName\": \"test-file.zip\"}"));
+
+        ObjectNode options = ParsingUtilities.mapper.createObjectNode();
+        ArrayNode path = ParsingUtilities.mapper.createArrayNode();
+        JSONUtilities.append(path, "library");
+        JSONUtilities.append(path, "book");
+        JSONUtilities.safePut(options, "recordPath", path);
+        JSONUtilities.safePut(options, "storeFileNames", false);
+
+        List<Exception> exceptions = new ArrayList<Exception>();
+        SUT.parse(project, metadata, job, fileRecords, "text/xml", -1, options, exceptions);
+
+        Assert.assertTrue(exceptions.isEmpty());
+        Assert.assertEquals(project.rows.size(), 6);
+        ArrayNode importOptions = metadata.getImportOptionMetadata();
+        Assert.assertEquals(importOptions.size(), 1);
+        Assert.assertFalse(importOptions.toString().contains("test-file"), importOptions.toString());
+        Assert.assertEquals(importOptions.get(0).get("recordPath"), path);
+    }
+
     // ------------helper methods---------------
 
     public static String getTypicalElement(int id) {

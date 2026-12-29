@@ -59,6 +59,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.apache.commons.io.FileUtils;
@@ -545,6 +546,37 @@ public class ExcelImporterTests extends ImporterTest {
         assertFalse(project.columnModel.getColumnNames().contains(numberedColumn(3))); // see createDataRow
         assertFalse(project.columnModel.getColumnNames().contains(numberedColumn(6))); // see createDataRow
         assertTrue(project.columnModel.getColumnNames().contains(numberedColumn(14)));
+    }
+
+    @Test
+    public void testDoNotStoreFileNamesInMetadata() throws IOException {
+        List<ObjectNode> fileRecords = prepareFileRecords(xlsxFile, "excel-test-file.xslx");
+
+        ObjectNode options = ParsingUtilities.mapper.createObjectNode();
+        ArrayNode sheets = ParsingUtilities.mapper.createArrayNode();
+        for (String name : new String[] { "excel-test-file.xslx", "other#test-file.xslx" }) {
+            sheets.add(ParsingUtilities.mapper.readTree(
+                    String.format("{name: \"%s#Test Sheet #0\", fileNameAndSheetIndex: \"%s#0\", rows: 31, selected: true}",
+                            name, name)));
+        }
+        JSONUtilities.safePut(options, "sheets", sheets);
+        JSONUtilities.safePut(options, "ignoreLines", 0);
+        JSONUtilities.safePut(options, "limit", -1);
+        JSONUtilities.safePut(options, "headerLines", 0);
+        JSONUtilities.safePut(options, "storeFileNames", false);
+
+        parse(SUT, fileRecords, options);
+
+        assertTrue(project.rows.size() > 0);
+        ArrayNode importOptions = metadata.getImportOptionMetadata();
+        assertEquals(importOptions.size(), 1);
+        assertFalse(importOptions.toString().contains("test-file"), importOptions.toString());
+        for (JsonNode sheet : importOptions.get(0).get("sheets")) {
+            assertEquals(sheet.get("name").asText(), "Test Sheet #0");
+            assertEquals(sheet.get("rows").asInt(), 31);
+        }
+        // the options used for parsing are left unchanged
+        assertEquals(options.get("sheets").get(0).get("fileNameAndSheetIndex").asText(), "excel-test-file.xslx#0");
     }
 
     @Test
