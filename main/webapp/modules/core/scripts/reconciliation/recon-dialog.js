@@ -36,6 +36,7 @@ function ReconDialog(column, previousServiceURL) {
   this._serviceRecords = [];
   this._selectedServiceRecordIndex = -1;
   this._record = null;
+  this._pendingManifestRecords = new Set();
   this.previousRecordURL = previousServiceURL;
 
   this._createDialog();
@@ -60,7 +61,7 @@ ReconDialog.prototype._createDialog = function() {
   this._elmts.cancelButton.on('click',function() { self._dismiss(); });
   this._elmts.nextButton.on('click',function() { 
     if(self._record){
-    self._nextDialog(self._column, self._selectedServiceRecordIndex, self._serviceRecords, self._record, self.previousRecord);
+      self._refreshSelectedService();
     }
     else{
       var message = document.getElementById('popup-message');
@@ -75,6 +76,38 @@ ReconDialog.prototype._createDialog = function() {
   this._level = DialogSystem.showDialog(dialog);
   this._populateDialog(self.previousRecordURL);
 
+};
+
+ReconDialog.prototype._refreshSelectedService = function() {
+  var self = this;
+  var record = this._record;
+  var button = this._elmts.nextButton;
+  this._pendingManifestRecords.add(record);
+  this._updateNextButton();
+
+  ReconciliationManager.refreshStandardService(record.service).done(function(service) {
+    record.service = service;
+    if (button[0].isConnected && self._record === record) {
+      self._nextDialog(self._column, self._selectedServiceRecordIndex, self._serviceRecords, record, self.previousRecord);
+    }
+  }).fail(function() {
+    if (button[0].isConnected && self._record === record) {
+      DialogSystem.alert($.i18n('core-recon/error-contact') + ': ' + record.service.url);
+    }
+  }).always(function() {
+    self._pendingManifestRecords.delete(record);
+    self._updateNextButton();
+  });
+};
+
+ReconDialog.prototype._updateNextButton = function() {
+  var pending = this._pendingManifestRecords.has(this._record);
+  var button = this._elmts.nextButton.prop('disabled', pending);
+  if (pending) {
+    button.text($.i18n('core-recon/contact-service') + '...');
+  } else {
+    button.html($.i18n('core-buttons/next'));
+  }
 };
 
 
@@ -148,10 +181,10 @@ ReconDialog.prototype._populateDialog = function(selectedURL) {
         .text(service.url)
         .appendTo(mainSpan);
       
-       label.on('click', function() {
-       self._record = record;
-      
-});
+      label.on('click', function() {
+        self._record = record;
+        self._updateNextButton();
+      });
 
       $('<a>')
       .html("&nbsp;")
@@ -161,6 +194,7 @@ ReconDialog.prototype._populateDialog = function(selectedURL) {
         $(this).parents('label').remove();
         ReconciliationManager.unregisterService(service, function() {
           self._record = null;
+          self._updateNextButton();
         });
 
         event.stopImmediatePropagation();
@@ -175,6 +209,7 @@ ReconDialog.prototype._populateDialog = function(selectedURL) {
     }
     
   }
+  this._updateNextButton();
 };
 
 
