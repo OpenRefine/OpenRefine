@@ -74,7 +74,7 @@ ReconciliationManager.registerStandardService = function(url, f, silent) {
 
   var dismissBusy = function() {};
   if (!silent) {
-    dismissBusy =  DialogSystem.showBusy($.i18n('core-recon/contact-service')+"...");
+    dismissBusy = DialogSystem.showBusy($.i18n('core-recon/contact-service'));
   }
 
   var registerService = function(data, mode) {
@@ -123,7 +123,7 @@ ReconciliationManager.registerStandardService = function(url, f, silent) {
     .fail(function(jqXHR, textStatus, errorThrown) {
         if (!silent) {
           dismissBusy(); 
-          alert($.i18n('core-recon/error-contact')+': ' + textStatus + ' : ' + errorThrown + ' - ' + url);
+          alert($.i18n('core-recon/error-contact', textStatus, errorThrown, url));
         }
     });
   });
