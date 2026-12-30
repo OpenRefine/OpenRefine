@@ -37,7 +37,6 @@ import java.io.File;
 import java.io.FileFilter;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
-import java.text.Collator;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -86,11 +85,6 @@ public class GetLanguagesCommand extends Command {
                     }
                 }
             }
-            Collator collator = Collator.getInstance();
-            languages.sort((first, second) -> {
-                int labelComparison = collator.compare(first.label, second.label);
-                return labelComparison != 0 ? labelComparison : first.code.compareTo(second.code);
-            });
         }
     }
 
