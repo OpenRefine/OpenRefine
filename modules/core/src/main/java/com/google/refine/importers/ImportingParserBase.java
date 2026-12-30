@@ -39,6 +39,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -236,7 +237,7 @@ abstract public class ImportingParserBase implements ImportingParser {
             JSONUtilities.safePut(fileOptions, "fileSource", fileSource);
             JSONUtilities.safePut(fileOptions, "archiveFileName", archiveFileName);
         } else {
-            fileOptions.remove("projectName");
+            fileOptions.remove(Arrays.asList("projectName", "fileSource", "archiveFileName"));
             removeFileNamesFromSheets(fileOptions);
         }
         metadata.appendImportOptionMetadata(fileOptions);

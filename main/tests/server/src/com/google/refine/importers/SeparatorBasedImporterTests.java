@@ -716,6 +716,9 @@ public class SeparatorBasedImporterTests extends ImporterTest {
         ObjectNode options = createOptions(",", -1, 0, 0, 1, false, true);
         JSONUtilities.safePut(options, "storeFileNames", false);
         JSONUtilities.safePut(options, "projectName", "persons csv");
+        // options taken from the metadata of another project can already contain file names
+        JSONUtilities.safePut(options, "fileSource", "persons.csv");
+        JSONUtilities.safePut(options, "archiveFileName", "persons.zip");
         JSONUtilities.safePut(options, "includeFileSources", true);
 
         parse(SUT, fileRecords, options);
