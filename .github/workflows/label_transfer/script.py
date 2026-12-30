@@ -1,13 +1,10 @@
-import requests
-import os
-from lxml import html
-import sys
 import json
+import os
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
-# Config
 
-# list of labels that should not be transferred to PRs
-do_not_transfer = [
+do_not_transfer = {
     'good first issue',
     'good second issue',
     'imported from old code repo',
@@ -16,63 +13,88 @@ do_not_transfer = [
     'invalid',
     'question',
     'to be reviewed',
-]
-
-# Internal
-
-repo = os.environ.get('GITHUB_REPO')
-github_token = os.environ.get('GITHUB_TOKEN')
-
-headers = {
-    'Accept': 'application/vnd.github.v3+json',
 }
 
-if github_token:
-    headers['Authorization'] = 'Bearer '+github_token
+repo = os.environ.get('GITHUB_REPO', '')
+github_token = os.environ.get('GITHUB_TOKEN', '')
+
+
+def api_request(path, data=None):
+    headers = {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': 'Bearer ' + github_token,
+        'Content-Type': 'application/json',
+    }
+    request = Request(
+        'https://api.github.com' + path,
+        data=json.dumps(data).encode() if data is not None else None,
+        headers=headers,
+    )
+    with urlopen(request, timeout=30) as response:
+        result = json.load(response)
+    if isinstance(result, dict) and result.get('errors'):
+        raise RuntimeError(result['errors'])
+    return result
+
+
+def get_pages(path):
+    page = 1
+    while True:
+        items = api_request(path + '?' + urlencode({'per_page': 100, 'page': page}))
+        yield from items
+        if len(items) < 100:
+            break
+        page += 1
+
 
 def get_linked_issues(pr_number):
-    """
-    Given a PR number, extract all the linked issue numbers from it.
-    Sadly this is not supported by the API yet, so we just scrape the web UI.
-    """
-    url = f'https://github.com/{repo}/pull/{pr_number}'
-    page = requests.get(url)
-    page.raise_for_status()
-    parsed = html.document_fromstring(page.text)
-    matches = parsed.xpath('//form/span[@class="Truncate truncate-with-responsive-width my-1"]/a')
-    for match in matches:
-        yield int(match.attrib['href'].split('/')[-1])
+    owner, name = repo.split('/')
+    cursor = None
+    while True:
+        response = api_request('/graphql', {
+            'query': '''
+                query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
+                  repository(owner: $owner, name: $name) {
+                    pullRequest(number: $number) {
+                      closingIssuesReferences(first: 100, after: $cursor) {
+                        nodes { number repository { nameWithOwner } }
+                        pageInfo { hasNextPage endCursor }
+                      }
+                    }
+                  }
+                }
+            ''',
+            'variables': {'owner': owner, 'name': name, 'number': pr_number, 'cursor': cursor},
+        })
+        issues = response['data']['repository']['pullRequest']['closingIssuesReferences']
+        for issue in issues['nodes']:
+            if issue['repository']['nameWithOwner'].lower() == repo.lower():
+                yield issue['number']
+        if not issues['pageInfo']['hasNextPage']:
+            break
+        cursor = issues['pageInfo']['endCursor']
+
 
 def get_issue_labels(issue_number):
-    """
-    Returns all the labels in a given issue / PR
-    """
-    url = f'https://api.github.com/repos/{repo}/issues/{issue_number}/labels'
-    response = requests.get(url, headers=headers)
-    response.raise_for_status()
-    return [ tag['name'] for tag in response.json() ]
+    return {label['name'] for label in get_pages(f'/repos/{repo}/issues/{issue_number}/labels')}
+
 
 def transfer_issue_labels(pr_number):
-    """
-    Transfers labels from all the linked issues to the PR
-    """
-    linked_issues = get_linked_issues(pr_number)
-    if not linked_issues:
-        print('No linked issues found')
-    all_labels = [ label for issue in linked_issues for label in get_issue_labels(issue) ]
-    to_transfer = [ label for label in all_labels if label not in do_not_transfer ]
-    current_labels = get_issue_labels(pr_number)
-    missing_labels = [ label for label in to_transfer if label not in current_labels ]
-    if not missing_labels:
-        return
-    new_labels = current_labels + missing_labels
-    url = f'https://api.github.com/repos/{repo}/issues/{pr_number}/labels'
-    print(f'adding {missing_labels} to PR #{pr_number}')
-    if not github_token:
-        print('no GITHUB_TOKEN, skipping')
-    else:
-        resp = requests.put(url, headers=headers, data=json.dumps({'labels':new_labels}))
-        resp.raise_for_status()
+    labels = set()
+    for issue in get_linked_issues(pr_number):
+        labels.update(get_issue_labels(issue))
+    missing_labels = labels - do_not_transfer - get_issue_labels(pr_number)
+    if missing_labels:
+        print(f'adding {sorted(missing_labels)} to PR #{pr_number}')
+        api_request(f'/repos/{repo}/issues/{pr_number}/labels', {'labels': sorted(missing_labels)})
+
+
+def main():
+    if not repo or not github_token:
+        raise RuntimeError('GITHUB_REPO and GITHUB_TOKEN are required')
+    for pr in get_pages(f'/repos/{repo}/pulls'):
+        transfer_issue_labels(pr['number'])
+
 
 if __name__ == '__main__':
-    transfer_issue_labels(sys.argv[1])
+    main()
