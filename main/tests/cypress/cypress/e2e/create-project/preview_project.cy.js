@@ -12,6 +12,17 @@ function navigateToProjectPreview() {
   cy.get('table.data-table tr').eq(1).should('to.contain', '717');
 }
 describe(__filename, function () {
+  it('Allows manual selection of UTF-8 with BOM', function () {
+    navigateToProjectPreview();
+
+    cy.get('input[bind="encodingInput"]').click();
+    cy.get('#or-enc-all').click();
+
+    cy.contains('[bind="allList"] a', 'UTF-8 with BOM').click();
+
+    cy.get('input[bind="encodingInput"]')
+      .should('have.value', 'UTF-8-BOM');
+  }); 
   it('Tests Parsing Options related to column separation', function () {
     cy.visitOpenRefine();
     cy.createProjectThroughUserInterface('cypress/fixtures/food.mini.csv');

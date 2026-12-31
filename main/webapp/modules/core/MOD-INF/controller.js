@@ -770,6 +770,13 @@ function process(path, request, response) {
               name: charset.displayName(),
               aliases: aliases
             });
+            if (String(code) === "UTF-8") {
+              encodings.push({
+                code: "UTF-8-BOM",
+                name: "UTF-8 with BOM",
+                aliases: []
+              });
+            }
           }
           
           context.encodingJson = JSON.stringify(encodings);
