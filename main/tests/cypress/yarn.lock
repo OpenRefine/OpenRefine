@@ -609,9 +609,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cypress@npm:16.6.0":
-  version: 16.6.0
-  resolution: "cypress@npm:16.6.0"
+"cypress@npm:16.7.0":
+  version: 16.7.0
+  resolution: "cypress@npm:16.7.0"
   dependencies:
     "@cypress/request": "npm:^4.0.0"
     "@cypress/xvfb": "npm:^1.2.4"
@@ -653,7 +653,7 @@ __metadata:
     yauzl: "npm:^3.3.1"
   bin:
     cypress: bin/cypress
-  checksum: 10c0/2e94664315b9d0d563acb50912feecd5936eece5ed1c85c967b9819a552662eeaf4c2fb6940d76a265591a6bb8ada1cd5c179121296dbdbdcbf33708e8211faa
+  checksum: 10c0/68e42a7ed33628d5097800424e565c8a01879eca288881e6a399da2d2c2375fd873c0ae30593479e62affe1840fb9dcd0186532d930dddceb0f74eeb7c0f94e6
   languageName: node
   linkType: hard
 
@@ -1652,7 +1652,7 @@ __metadata:
   resolution: "openrefine-cypress-test-suite@workspace:."
   dependencies:
     "@eslint/js": "npm:^10.0.0"
-    cypress: "npm:16.6.0"
+    cypress: "npm:16.7.0"
     eslint: "npm:^10.17.0"
     eslint-config-google: "npm:^0.14.0"
     eslint-config-prettier: "npm:^10.2.0"
