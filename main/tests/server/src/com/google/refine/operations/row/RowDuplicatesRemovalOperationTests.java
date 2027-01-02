@@ -130,6 +130,27 @@ public class RowDuplicatesRemovalOperationTests extends RefineTest {
     }
 
     @Test
+    public void testDistinctKeysWithSameHashCode() throws Exception {
+        // "Aa" and "BB" share a Java hash code. Only the second "Aa" is a duplicate.
+        String[] columns = { "v", "id" };
+        Project input = createProject(columns, new Serializable[][] {
+                { "Aa", 1 },
+                { "BB", 2 },
+                { "Cc", 3 },
+                { "Aa", 4 }
+        });
+
+        runOperation(new RowDuplicatesRemovalOperation(EngineConfig.defaultRowBased(), List.of("v")), input);
+
+        Project expected = createProject(columns, new Serializable[][] {
+                { "Aa", 1 },
+                { "BB", 2 },
+                { "Cc", 3 }
+        });
+        assertProjectEquals(input, expected);
+    }
+
+    @Test
     public void testWithSingleNumberCriteriaRemoveDuplicateRows() throws Exception {
         initProject();
         List<String> duplicateRowCriteria = List.of(
