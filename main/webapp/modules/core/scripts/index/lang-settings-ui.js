@@ -19,6 +19,14 @@ Refine.SetLanguageUI = function(elmt) {
       value : "core"
     },
     success : function(data) {
+      var collator = new Intl.Collator(navigator.language);
+      data.languages.sort(function(a, b) {
+        var labelComparison = collator.compare(a.label, b.label);
+        if (labelComparison !== 0) {
+          return labelComparison;
+        }
+        return a.code < b.code ? -1 : a.code > b.code ? 1 : 0;
+      });
       for( var i = 0; i < data.languages.length; i++) {
         var l = data.languages[i];
         $('<option>').val(l.code).text(l.label).appendTo('#langDD');
