@@ -136,9 +136,13 @@ ExpressionPreviewDialog.Widget = function(
         .on("keyup change input",function(){
             self._expressionHistory[self._currentHistoryIndex] = self._getExpressionString();
             self._scheduleUpdate();
-        })
-        .trigger('select')
-        .trigger('focus');
+        });
+
+    if (elmts.columnNameInput) {
+        elmts.columnNameInput.trigger('focus');
+    } else {
+        this._elmts.expressionPreviewTextarea.trigger('select').trigger('focus');
+    }
 
     this._elmts.expressionPreviewTextarea
         .on("keydown", function(e) {
