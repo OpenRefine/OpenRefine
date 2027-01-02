@@ -1560,7 +1560,9 @@ SchemaAlignment._initField = function(inputContainer, mode, initialValue, change
     }
   }
 
+  var hasAcceptedColumn = false;
   var acceptDraggableColumn = function(column) {
+    hasAcceptedColumn = true;
     var logo = serviceLogoFromReconConfig(reconConfig);
     var img = $("<img>");
     if (logo) {
@@ -1584,6 +1586,7 @@ SchemaAlignment._initField = function(inputContainer, mode, initialValue, change
     deleteButton.on('click',function (e) {
         columnDiv.remove();
         input.show();
+        hasAcceptedColumn = false;
         inputContainer.data("jsonValue", null);
         changedCallback();
         e.preventDefault();
@@ -1616,6 +1619,9 @@ SchemaAlignment._initField = function(inputContainer, mode, initialValue, change
     inputContainer.droppable({
         accept: acceptClass,
     }).on("drop", function (evt, ui) {
+        if (hasAcceptedColumn) {
+          return false;
+        }
         var column = ui.draggable.clone();
         if (entityType !== null) {
           // check that the siteIRI of the reconciled column matches
