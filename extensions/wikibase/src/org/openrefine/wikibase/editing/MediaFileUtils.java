@@ -523,8 +523,9 @@ public class MediaFileUtils {
                     .setMaxCount(chunkSize)
                     .get();
             File chunk = Files.createTempFile(fileName, getExtension()).toFile();
-            OutputStream outStream = new FileOutputStream(chunk);
-            bytesRead += inStream.transferTo(outStream);
+            try (OutputStream outStream = new FileOutputStream(chunk)) {
+                bytesRead += inStream.transferTo(outStream);
+            }
             chunksRead++;
 
             return chunk;
