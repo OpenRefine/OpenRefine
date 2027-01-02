@@ -123,7 +123,7 @@ public class RowDuplicatesRemovalOperation extends EngineDependentOperation {
         return new RowVisitor() {
 
             List<Integer> rowIndices;
-            HashSet<Object> rowUniqueKeys = new HashSet<>();
+            final Set<List<String>> rowUniqueKeys = new HashSet<>();
 
             public RowVisitor init(List<Integer> rowIndices) {
                 this.rowIndices = rowIndices;
@@ -144,12 +144,7 @@ public class RowDuplicatesRemovalOperation extends EngineDependentOperation {
                 List<String> key = criteriaColumns.stream()
                         .map(col -> normalizeValue(row.getCell(col.getCellIndex())))
                         .collect(Collectors.toList());
-                int keyHash = key.hashCode();
-
-                if (!rowUniqueKeys.add(keyHash)) {
-                    return true;
-                }
-                return false;
+                return !rowUniqueKeys.add(key);
             }
 
             @Override
