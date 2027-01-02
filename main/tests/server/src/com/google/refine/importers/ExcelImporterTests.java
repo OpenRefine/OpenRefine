@@ -582,6 +582,39 @@ public class ExcelImporterTests extends ImporterTest {
         assertTrue(project.rows.stream().allMatch(row -> filename.equals(row.getCell(fileColumnIndex).value)));
     }
 
+    @Test
+    public void testFileSourceColumnKeepsDataColumnWithSameName() throws IOException {
+        List<ObjectNode> fileRecords = new ArrayList<>();
+        ArrayNode sheets = ParsingUtilities.mapper.createArrayNode();
+        for (String filename : List.of("a.xlsx", "b.xlsx")) {
+            File file = new File(job.getRawDataDir(), filename);
+            try (Workbook wb = new XSSFWorkbook(); OutputStream out = new FileOutputStream(file)) {
+                Sheet sheet = wb.createSheet("Sheet1");
+                sheet.createRow(0).createCell(0).setCellValue("File");
+                sheet.createRow(1).createCell(0).setCellValue("my value in " + filename);
+                wb.write(out);
+            }
+            fileRecords.add(ParsingUtilities.evaluateJsonStringToObjectNode(
+                    String.format("{\"fileName\": \"%s\", \"location\": \"%s\"}", filename, filename)));
+            sheets.add(ParsingUtilities.evaluateJsonStringToObjectNode(
+                    String.format("{\"fileNameAndSheetIndex\": \"%s#0\", \"selected\": true}", filename)));
+        }
+
+        ObjectNode options = ParsingUtilities.mapper.createObjectNode();
+        JSONUtilities.safePut(options, "sheets", sheets);
+        JSONUtilities.safePut(options, "headerLines", 1);
+        JSONUtilities.safePut(options, "includeFileSources", true);
+
+        parse(SUT, fileRecords, options);
+
+        assertEquals(project.columnModel.getColumnNames(), List.of("File2", "File"));
+        assertEquals(project.rows.size(), 2);
+        assertEquals(project.rows.get(0).getCellValue(0), "a.xlsx");
+        assertEquals(project.rows.get(0).getCellValue(1), "my value in a.xlsx");
+        assertEquals(project.rows.get(1).getCellValue(0), "b.xlsx");
+        assertEquals(project.rows.get(1).getCellValue(1), "my value in b.xlsx");
+    }
+
     private static File createSpreadsheet(boolean xml, LocalDateTime date) {
 
         final Workbook wb = xml ? new XSSFWorkbook() : new HSSFWorkbook();

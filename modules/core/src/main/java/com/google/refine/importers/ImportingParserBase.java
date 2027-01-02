@@ -68,6 +68,12 @@ abstract public class ImportingParserBase implements ImportingParser {
 
     final static Logger logger = LoggerFactory.getLogger("ImportingParserBase");
 
+    private static final String FILE_COLUMN_NAME = "File"; // TODO: Localize?
+    private static final String ARCHIVE_COLUMN_NAME = "Archive"; // TODO: Localize?
+    // Added to the names above while parsing, so that a column with the same name in the data isn't mistaken for ours.
+    // Tabular column names are trimmed, so none of them can start with this.
+    private static final String TEMPORARY_PREFIX = " source:";
+
     final protected boolean useInputStream;
 
     /**
@@ -114,6 +120,7 @@ abstract public class ImportingParserBase implements ImportingParser {
         if (!storeBlankColumns) {
             deleteBlankColumns(project, exceptions);
         }
+        renameSourceColumns(project);
     }
 
     // TODO: Make private? At least protected?
@@ -231,29 +238,47 @@ abstract public class ImportingParserBase implements ImportingParser {
      */
     @Deprecated
     protected static int addFilenameColumn(Project project, boolean archiveColumnAdded) {
-        String fileNameColumnName = "File"; // TODO: Localize?
         int columnId = archiveColumnAdded ? 1 : 0;
-        return addColumn(project, fileNameColumnName, columnId);
+        return addColumn(project, TEMPORARY_PREFIX + FILE_COLUMN_NAME, columnId);
     }
 
     protected static int addArchiveColumn(Project project) {
-        String columnName = "Archive"; // TODO: Localize?
-        return addColumn(project, columnName, 0);
+        return addColumn(project, TEMPORARY_PREFIX + ARCHIVE_COLUMN_NAME, 0);
     }
 
+    /**
+     * Give the filename and archive columns their final names, once all the columns from the data are known. If the
+     * data has a column with the same name, that column keeps its name and ours gets a number.
+     */
+    protected static void renameSourceColumns(Project project) {
+        for (String baseName : List.of(ARCHIVE_COLUMN_NAME, FILE_COLUMN_NAME)) {
+            Column column = project.columnModel.getColumnByName(TEMPORARY_PREFIX + baseName);
+            if (column != null) {
+                String name = project.columnModel.getUnduplicatedColumnName(baseName);
+                // Replace the column instead of renaming it, because a column also remembers its original name
+                project.columnModel.columns.replaceAll(c -> c == column ? new Column(c.getCellIndex(), name) : c);
+                project.columnModel.update();
+            }
+        }
+    }
+
+    /**
+     * @return the cell index of the column, which is created at position columnId if it doesn't exist yet
+     */
     private static int addColumn(Project project, String columnName, int columnId) {
-        if (project.columnModel.getColumnByName(columnName) == null) {
+        Column existingColumn = project.columnModel.getColumnByName(columnName);
+        if (existingColumn == null) {
             try {
-                project.columnModel.addColumn(
-                        columnId, new Column(project.columnModel.allocateNewCellIndex(), columnName), false);
-                return columnId;
+                Column column = new Column(project.columnModel.allocateNewCellIndex(), columnName);
+                project.columnModel.addColumn(columnId, column, false);
+                return column.getCellIndex();
             } catch (ModelException e) {
                 // Shouldn't happen: We already checked for duplicate name.
                 logger.error("ModelException adding Filename column", e);
             }
             return -1;
         } else {
-            return columnId;
+            return existingColumn.getCellIndex();
         }
     }
 

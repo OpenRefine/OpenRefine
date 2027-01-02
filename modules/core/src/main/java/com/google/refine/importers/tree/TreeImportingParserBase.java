@@ -96,6 +96,7 @@ abstract public class TreeImportingParserBase extends ImportingParserBase {
         rootColumnGroup.tabulate();
         XmlImportUtilities.createColumnsFromImport(project, rootColumnGroup);
         project.columnModel.update();
+        renameSourceColumns(project);
     }
 
     public void parseOneFile(
