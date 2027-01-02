@@ -38,6 +38,7 @@ import java.io.UnsupportedEncodingException;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.Map.Entry;
+import java.util.regex.Pattern;
 
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
@@ -120,12 +121,15 @@ public class LoadLanguageCommand extends Command {
             ObjectNode json = LoadLanguageCommand.loadLanguage(this.servlet, modname, langs[i]);
             if (json == null) continue;
 
-            bestLang = langs[i];
             if (translations == null) {
                 translations = json;
             } else {
+                if ("en".equals(bestLang)) {
+                    translations = LoadLanguageCommand.withExplicitEnglishPlurals(translations);
+                }
                 translations = LoadLanguageCommand.mergeLanguages(json, translations);
             }
+            bestLang = langs[i];
         }
 
         if (translations != null) {
@@ -168,6 +172,29 @@ public class LoadLanguageCommand extends Command {
             logger.error("Language file " + strMessage + " cannot be read (io)", e);
         }
         return null;
+    }
+
+    private static final Pattern TWO_FORM_PLURAL = Pattern.compile(
+            "\\{\\{plural:([^|{}]+)\\|([^|{}=]*)\\|([^|{}=]*)\\}\\}", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * jquery.i18n applies the plural rules of the active language to every message, including the English strings used
+     * where a translation is missing, so Russian rules would show "21 row". Rewriting {{plural:$1|row|rows}} as
+     * {{plural:$1|1=row|rows|rows}} selects the singular only for exactly 1, which is the English rule in any language.
+     * The plural is listed twice because languages without plural rules pick the second form for counts other than 1.
+     */
+    static ObjectNode withExplicitEnglishPlurals(ObjectNode english) {
+        ObjectNode results = ParsingUtilities.mapper.createObjectNode();
+        Iterator<Entry<String, JsonNode>> iterator = english.fields();
+        while (iterator.hasNext()) {
+            Entry<String, JsonNode> entry = iterator.next();
+            JsonNode value = entry.getValue();
+            if (value.isTextual()) {
+                value = new TextNode(TWO_FORM_PLURAL.matcher(value.asText()).replaceAll("{{plural:$1|1=$2|$3|$3}}"));
+            }
+            results.set(entry.getKey(), value);
+        }
+        return results;
     }
 
     /**
