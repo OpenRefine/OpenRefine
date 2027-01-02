@@ -189,6 +189,17 @@ jobs:
           --health-interval 5s
           --health-timeout 2s
           --health-retries 3
+      mariadb:
+        image: mariadb:11.4
+        ports:
+          - 3306
+        env:
+          MARIADB_ROOT_PASSWORD: root
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
 
     steps:
       - uses: actions/checkout@v7
@@ -214,6 +225,7 @@ jobs:
         run: |
           mysql -u root -h 127.0.0.1 -P ${{ job.services.mysql.ports[3306] }} -proot -e 'CREATE DATABASE test_db;'
           mysql -u root -h 127.0.0.1 -P ${{ job.services.mysql.ports[3306] }} -proot < extensions/database/tests/conf/test-mysql.sql
+          mysql -u root -h 127.0.0.1 -P ${{ job.services.mariadb.ports[3306] }} -proot < extensions/database/tests/conf/test-mariadb.sql
           psql -U postgres test_db -h 127.0.0.1 -p ${{ job.services.postgres.ports[5432] }} < extensions/database/tests/conf/test-pgsql.sql
         env:
           PGPASSWORD: postgres
@@ -222,7 +234,7 @@ jobs:
         run: cd main/webapp && npm install
 
       - name: Build and test with Maven
-        run: bash .github/scripts/run-unit-tests.sh "${{ job.services.mysql.ports[3306] }}" "${{ job.services.postgres.ports[5432] }}" -B
+        run: bash .github/scripts/run-unit-tests.sh "${{ job.services.mysql.ports[3306] }}" "${{ job.services.postgres.ports[5432] }}" "${{ job.services.mariadb.ports[3306] }}" -B
 
       # TODO: Skip Coveralls for PRs?
       - name: Coveralls
