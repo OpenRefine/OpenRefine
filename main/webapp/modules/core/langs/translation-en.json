@@ -100,6 +100,7 @@
     "core-index-import/files-selected": "$1 of $2 {{plural:$2|file|files}} selected",
     "core-index-import/parsing-options": "Configure parsing options",
     "core-index-import/project-name": "Project&nbsp;name",
+    "core-index-import/store-file-names": "Store file names in project metadata",
     "core-index-import/project-tags": "Tags",
     "core-index-import/updating-preview": "Updating preview…",
     "core-index-import/parse-as": "Parse data as",

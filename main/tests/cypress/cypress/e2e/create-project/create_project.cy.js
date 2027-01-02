@@ -26,6 +26,30 @@ describe(__filename, function () {
     cy.get('.default-importing-wizard-header button[bind="nextButton"]').contains('Create project »').click();
     cy.waitForProjectTable();
   });
+  it('Does not store the file name in the project metadata when the option is unchecked', function () {
+    cy.visitOpenRefine();
+    cy.navigateTo('Create project');
+    cy.get('.create-project-ui-source-selection-tab-body.selected input[type="file"]').selectFile(
+      'cypress/fixtures/food.mini.csv'
+    );
+    cy.get('.create-project-ui-source-selection-tab-body.selected button.button-primary').contains('Next »').click();
+    cy.get('.default-importing-wizard-header input[bind="projectNameInput"]', { timeout: 6000 })
+      .should('have.value', 'food mini csv')
+      .clear()
+      .type('Renamed project');
+    cy.get('.default-importing-wizard-header input[bind="storeFileNamesCheckbox"]').should('be.checked').uncheck();
+    cy.get('.default-importing-wizard-header button[bind="nextButton"]').contains('Create project »').click();
+    cy.waitForProjectTable();
+
+    cy.location('search').then((search) => {
+      const projectId = new URLSearchParams(search).get('project');
+      const url = `${Cypress.expose('OPENREFINE_URL')}/command/core/get-project-metadata?project=${projectId}`;
+      cy.request(url).then((response) => {
+        expect(response.body.importOptionMetadata).to.have.length(1);
+        expect(JSON.stringify(response.body)).not.to.contain('food');
+      });
+    });
+  });
   it('Test the create project from this computer based on TSV', function () {
     cy.visitOpenRefine();
     cy.navigateTo('Create project');

@@ -67,6 +67,7 @@ Refine.DefaultImportingController.prototype._startOver = function() {
   delete this._format;
   delete this._parserOptions;
   delete this._projectName;
+  delete this._storeFileNames;
 
   this._createProjectUI.showSourceSelectionPanel();
 };
@@ -311,6 +312,7 @@ Refine.DefaultImportingController.prototype._createProject = function() {
     var options = this._formatParserUI.getOptions();
     options.projectName = projectName;
     options.projectTags = projectTags;
+    options.storeFileNames = this._parsingPanelElmts.storeFileNamesCheckbox[0].checked;
     Refine.wrapCSRF(function(token) {
         $.post(
         "command/core/importing-controller?" + $.param({

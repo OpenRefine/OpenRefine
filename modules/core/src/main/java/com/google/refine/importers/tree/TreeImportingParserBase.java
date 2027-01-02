@@ -156,12 +156,7 @@ abstract public class TreeImportingParserBase extends ImportingParserBase {
                     }
                 }
 
-                ObjectNode fileOptions = options.deepCopy();
-                JSONUtilities.safePut(fileOptions, "fileSource", fileSource);
-                JSONUtilities.safePut(fileOptions, "archiveFileName", archiveFileName);
-                // TODO: This will save a separate copy for each file in the import, but they're
-                // going to be mostly the same
-                metadata.appendImportOptionMetadata(fileOptions);
+                appendImportOptions(metadata, options, fileSource, archiveFileName);
             } finally {
                 inputStream.close();
             }
