@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
@@ -265,13 +266,15 @@ public class MediaFileUtils {
      *            the edit summary
      * @param tags
      *            any tags that should be applied to the edit
-     * @return the revision id created by the edit
+     * @return the revision id created by the edit, or empty if the page already had the given contents, in which case
+     *         MediaWiki does not create a new revision
      * @throws IOException
      *             if a network error happened
      * @throws MediaWikiApiErrorException
      *             if the editing failed for some reason, after a few retries
      */
-    public long editPage(long pageId, String wikitext, String summary, List<String> tags) throws IOException, MediaWikiApiErrorException {
+    public OptionalLong editPage(long pageId, String wikitext, String summary, List<String> tags)
+            throws IOException, MediaWikiApiErrorException {
         Map<String, String> parameters = new HashMap<>();
         parameters.put("action", "edit");
         parameters.put("tags", String.join("|", tags));
@@ -288,7 +291,9 @@ public class MediaFileUtils {
             try {
                 JsonNode response = apiConnection.sendJsonRequest("POST", parameters);
                 if (response.has("edit") && response.get("edit").has("newrevid")) {
-                    return response.get("edit").get("newrevid").asLong(0L);
+                    return OptionalLong.of(response.get("edit").get("newrevid").asLong(0L));
+                } else if (response.has("edit") && response.get("edit").has("nochange")) {
+                    return OptionalLong.empty();
                 } else {
                     throw new IllegalStateException("Could not find the revision id in MediaWiki's response");
                 }

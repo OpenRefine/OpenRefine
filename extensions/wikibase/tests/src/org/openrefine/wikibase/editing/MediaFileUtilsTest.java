@@ -21,6 +21,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Set;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -71,6 +72,16 @@ public class MediaFileUtilsTest {
     private static final String unsuccessfulEditResponse = "{\n"
             + "    \"edit\": {\n"
             + "        \"result\": \"InvalidMediaFile\"\n"
+            + "    }\n"
+            + "}";
+
+    private static final String noChangeEditResponse = "{\n"
+            + "    \"edit\": {\n"
+            + "        \"result\": \"Success\",\n"
+            + "        \"pageid\": 12345,\n"
+            + "        \"title\": \"File:My_test_file.png\",\n"
+            + "        \"contentmodel\": \"wikitext\",\n"
+            + "        \"nochange\": \"\"\n"
             + "    }\n"
             + "}";
 
@@ -253,9 +264,9 @@ public class MediaFileUtilsTest {
         // For this test, assume the CSRF token has already been fetched
         mediaFileUtils.fetchCsrfToken();
 
-        long revisionId = mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList());
+        OptionalLong revisionId = mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList());
 
-        assertEquals(revisionId, 371707L);
+        assertEquals(revisionId, OptionalLong.of(371707L));
         // check the requests were done as expected
         InOrder inOrder = Mockito.inOrder(connection);
         Map<String, String> tokenParams = new HashMap<>();
@@ -264,6 +275,36 @@ public class MediaFileUtilsTest {
         tokenParams.put("type", "csrf");
         inOrder.verify(connection, times(1)).sendJsonRequest("POST", tokenParams);
         inOrder.verify(connection, times(1)).sendJsonRequest("POST", uploadParams);
+    }
+
+    @Test
+    public void testEditPageWithoutChange() throws IOException, MediaWikiApiErrorException {
+        ApiConnection connection = mock(ApiConnection.class);
+        when(connection.sendJsonRequest(eq("POST"), anyMap()))
+                .thenReturn(ParsingUtilities.mapper.readTree(noChangeEditResponse));
+        // mock CSRF token request
+        mockCsrfCall(connection);
+
+        MediaFileUtils mediaFileUtils = new MediaFileUtils(connection);
+
+        OptionalLong revisionId = mediaFileUtils.editPage(12345L, "my unchanged wikitext", "my summary", Collections.emptyList());
+
+        assertEquals(revisionId, OptionalLong.empty());
+    }
+
+    @Test
+    public void testEditPageUnexpectedResponse() throws IOException, MediaWikiApiErrorException {
+        ApiConnection connection = mock(ApiConnection.class);
+        when(connection.sendJsonRequest(eq("POST"), anyMap()))
+                .thenReturn(ParsingUtilities.mapper.readTree(unsuccessfulEditResponse));
+        // mock CSRF token request
+        mockCsrfCall(connection);
+
+        MediaFileUtils mediaFileUtils = new MediaFileUtils(connection);
+
+        // neither "newrevid" nor "nochange": this must not be mistaken for a successful edit
+        assertThrows(IllegalStateException.class,
+                () -> mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList()));
     }
 
     @Test
@@ -480,7 +521,7 @@ public class MediaFileUtilsTest {
         mediaFileUtils.fetchCsrfToken();
 
         try {
-            long revisionId = mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList());
+            OptionalLong revisionId = mediaFileUtils.editPage(12345L, "my new wikitext", "my summary", Collections.emptyList());
         } catch (MediaWikiApiErrorException e) {
         }
         verify(connection, times(2)).sendJsonRequest("POST", uploadParams);
