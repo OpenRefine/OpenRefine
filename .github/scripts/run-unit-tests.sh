@@ -4,10 +4,11 @@ set -euo pipefail
 
 mysql_port="$1"
 postgres_port="$2"
-shift 2
+mariadb_port="$3"
+shift 3
 
-if [[ ! "$mysql_port" =~ ^[0-9]+$ || ! "$postgres_port" =~ ^[0-9]+$ ]]; then
-  echo "MySQL and PostgreSQL ports must be numeric" >&2
+if [[ ! "$mysql_port" =~ ^[0-9]+$ || ! "$postgres_port" =~ ^[0-9]+$ || ! "$mariadb_port" =~ ^[0-9]+$ ]]; then
+  echo "MySQL, PostgreSQL and MariaDB ports must be numeric" >&2
   exit 2
 fi
 
@@ -27,7 +28,7 @@ mvn "$@" \
   -DpgSqlTestTable=test_table \
   -DmariadbDbName=test_db \
   -DmariadbDbHost=127.0.0.1 \
-  -DmariadbDbPort="$mysql_port" \
+  -DmariadbDbPort="$mariadb_port" \
   -DmariadbDbUser=root \
   -DmariadbDbPassword=root \
   -DmariadbTestTable=test_table \
